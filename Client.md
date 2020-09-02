@@ -17,6 +17,7 @@
     - [ManagedSubscription](#managedsubscription)
     - [ManagedDataItem](#manageddataitem)
     - [ManagedEventItem](#managedeventitem)
+    - [OpcUaSubscriptionManager](#opcuasubscriptionmanager)
   - [UaNode](#uanode)
     - [Attributes](#attributes)
       - [Refresh](#refresh)
@@ -255,13 +256,175 @@ Attributes can be written using either the high or low level APIs:
 
 ## Methods
 
+Methods can be called using either the high or low level APIs:
+
+1. Using `UaObjectNode#callMethod`:
+   ```java
+    UaObjectNode serverNode = addressSpace.getObjectNode(Identifiers.Server);
+
+    Variant[] outputs = serverNode.callMethod(
+        "GetMonitoredItems",
+        new Variant[]{
+            new Variant(subscription.getSubscription().getSubscriptionId())
+        }
+    );
+    ```
+
+2. Finding a `UaMethod` and invoking `UaMethod#call`:
+    ```java
+    UaObjectNode serverNode = addressSpace.getObjectNode(Identifiers.Server);
+
+    UaMethod getMonitoredItems = serverNode.getMethod("GetMonitoredItems");
+
+    Variant[] outputs = getMonitoredItems.call(
+        new Variant[]{
+            new Variant(subscription.getSubscription().getSubscriptionId())
+        }
+    );
+    ```
+
+    The `UaMethod` object also has a copy of the input and output defined by the method:
+    ```java
+    Argument[] inputArguments = getMonitoredItems.getInputArguments();
+    Argument[] outputArguments = getMonitoredItems.getOutputArguments();
+    ```
+    When a method does not define input or output arguments the corresponding `Argument[]` will be empty.
+
+3. `OpcUaClient#call`, a lower level API That takes parameters corresponding directly to those defined by the Call service in the OPC UA spec:
+
+    ```java
+    NodeId objectId = NodeId.parse("ns=2;s=HelloWorld");
+    NodeId methodId = NodeId.parse("ns=2;s=HelloWorld/sqrt(x)");
+
+    CallMethodRequest request = new CallMethodRequest(
+        objectId,
+        methodId,
+        new Variant[]{new Variant(input)}
+    );
+
+    return client.call(request).thenCompose(result -> {
+        StatusCode statusCode = result.getStatusCode();
+
+        if (statusCode.isGood()) {
+            Double value = (Double) l(result.getOutputArguments()).get(0).getValue();
+            return CompletableFuture.completedFuture(value);
+        } else {
+            StatusCode[] inputArgumentResults = result.getInputArgumentResults();
+            for (int i = 0; i < inputArgumentResults.length; i++) {
+                logger.error("inputArgumentResults[{}]={}", i, inputArgumentResults[i]);
+            }
+            
+            CompletableFuture<Double> f = new CompletableFuture<>();
+            f.completeExceptionally(new UaException(statusCode));
+            return f;
+        }
+    });
+    ```
+
+    See `MethodExample.java` in the `client-examples` Maven module for the full source code.
+
 ## Subscriptions
 
 ### ManagedSubscription
 
+`ManagedSubscription` is the entry point in the higher level API for creating Subscriptions and MonitoredItems.
+
+Create a `ManagedSubscription` using an `OpcUaClient` instance like this:
+
+    ManagedSubscription subscription = ManagedSubscription.create(client);
+
+Optionally, specify a publishing interval when creating the subscription:
+    
+    ManagedSubscription subscription = ManagedSubscription.create(client, 250.0);
+
+Once the Subscription is created you can add a data or event listener to it. This listener will receive all data changes for all items belonging to the subscription.
+
+        subscription.addChangeListener(new ChangeListener() {
+            @Override
+            public void onDataReceived(List<ManagedDataItem> dataItems, List<DataValue> dataValues) {
+
+                // Each item in the dataItems list has a corresponding value at 
+                // the same index in the dataValues list.
+                // Some items may appear multiple times if the item has a queue 
+                // size greater than 1 and the value changed more than once within 
+                // the publishing interval of the subscription. 
+                // The items and values appear in the order of the changes.
+            }
+        });
+
 ### ManagedDataItem
 
+A `ManagedDataItem` represents a MonitoredItem monitoring an attribute value (as opposed to an Event).
+
+Create a `ManagedDataItem` using a `ManagedSubscription` instance like this:
+
+    ManagedDataItem dataItem = subscription.createDataItem(Identifiers.Server_ServerStatus_CurrentTime);
+
+    if (!dataItem.getStatusCode.isGood()) {
+        throw new RuntimeException("uh oh!")
+    }
+
+Always check the StatusCode after creating or modifying a `ManagedDataItem`.
+
 ### ManagedEventItem
+
+A `ManagedEventItem` represents a MonitoredItem that will receive Events from an Objects EventNotifier attribute.
+
+When subscribing to an Event a filter is required that specifies the types of events and fields that will be reported. Create a `ManagedEventItem` using a `ManagedSubscription` instance like this:
+
+    EventFilter eventFilter = new EventFilter(
+        new SimpleAttributeOperand[]{
+            new SimpleAttributeOperand(
+                Identifiers.BaseEventType,
+                new QualifiedName[]{new QualifiedName(0, "EventId")},
+                AttributeId.Value.uid(),
+                null),
+            new SimpleAttributeOperand(
+                Identifiers.BaseEventType,
+                new QualifiedName[]{new QualifiedName(0, "Time")},
+                AttributeId.Value.uid(),
+                null),
+            new SimpleAttributeOperand(
+                Identifiers.BaseEventType,
+                new QualifiedName[]{new QualifiedName(0, "Message")},
+                AttributeId.Value.uid(),
+                null)
+        },
+        new ContentFilter(null)
+    );
+
+    // Subscribe for Events from the Server Node's EventNotifier attribute.
+    ManagedEventItem eventItem = subscription.createEventItem(Identifiers.Server, eventFilter);
+
+Events are reported to any ChangeListeners registered on the `ManagedSubscription`:
+
+    subscription.addChangeListener(new ChangeListener() {
+        @Override
+        public void onEventReceived(List<ManagedEventItem> eventItems, List<Variant[]> eventFields) {
+            
+            // Each item in the eventItems list has a corresponding set of 
+            // event field values at the same index in the eventFields list.
+            // The number of fields and their meaning depend on the filter.
+        }
+    });
+
+Because `ManagedEventItem`s can be created with different filters, it may be easier to register an `EventValueListener` directly on each event item instead:
+
+    eventItem.addEventValueListener(new ManagedEventItem.EventValueListener() {
+        @Override
+        public void onEventValueReceived(ManagedEventItem item, Variant[] value) {
+            
+            // A new event arrived, do something with it.
+        }
+    });
+
+### OpcUaSubscriptionManager
+
+`OpcUaSubscriptionManager` is the entry point into the lower level API for creating Subscriptions and MonitoredItems.
+
+`OpcUaSubscriptionManager#createSubscription` is used to create a `UaSubscription` object. MonitoredItems can then be created using `UaSubscription#createMonitoredItems`. The parameters and data structures used in these API calls correspond directly to those defined by the Subscription and MonitoredItems services in the OPC UA spec.
+
+See `SubscriptionExample.java` in the `client-examples` Maven module for an example.
 
 ## UaNode
 
