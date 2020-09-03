@@ -22,7 +22,7 @@
     - [Attributes](#attributes)
       - [Refresh](#refresh)
       - [Synchronize](#synchronize)
-    - [Browsing](#browsing-1)
+
 
 ## Connecting
 
@@ -428,8 +428,20 @@ See `SubscriptionExample.java` in the `client-examples` Maven module for an exam
 
 ## UaNode
 
+Instances of `UaNode` can be obtained from the `AddressSpace`. When these instances are created for the first time all of the Node's attributes are read. 
+
 ### Attributes
+
+Every `UaNode` contains a local copy of those attributes that can be accessed without causing a round-trip communication to the server. Use the `get<attribute>()` methods to access these values. 
+
+Fresh attribute values can be obtained using `read<attribute>()` methods and written using the `write<attribute>()` methods. When a read or a write succeeds it also updates the local attribute value.
+
+Local attribute values can be set using the `set<attribute>()` methods, which affects only the local value. See `#synchronize()` to write these values to the server.
+
 #### Refresh
+
+`UaNode#refresh(Set<AttributeId>)` will do a bulk read for the identified set of attributes and update the local attribute values if it succeeds.
+
 #### Synchronize
 
-### Browsing
+`UaNode#synchronize(Set<AttributeId>)` will do a bulk write for the identified set of attributes using the local attribute values.
