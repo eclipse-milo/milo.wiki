@@ -331,38 +331,44 @@ Methods can be called using either the high or low level APIs:
 
 Create a `ManagedSubscription` using an `OpcUaClient` instance like this:
 
-    ManagedSubscription subscription = ManagedSubscription.create(client);
+```java
+ManagedSubscription subscription = ManagedSubscription.create(client);
+```
 
 Optionally, specify a publishing interval when creating the subscription:
-    
-    ManagedSubscription subscription = ManagedSubscription.create(client, 250.0);
+
+```java
+ManagedSubscription subscription = ManagedSubscription.create(client, 250.0);
+```
 
 Once the Subscription is created you can add a data or event listener to it. This listener will receive all data changes for all items belonging to the subscription.
+```java
+subscription.addChangeListener(new ChangeListener() {
+    @Override
+    public void onDataReceived(List<ManagedDataItem> dataItems, List<DataValue> dataValues) {
 
-        subscription.addChangeListener(new ChangeListener() {
-            @Override
-            public void onDataReceived(List<ManagedDataItem> dataItems, List<DataValue> dataValues) {
-
-                // Each item in the dataItems list has a corresponding value at 
-                // the same index in the dataValues list.
-                // Some items may appear multiple times if the item has a queue 
-                // size greater than 1 and the value changed more than once within 
-                // the publishing interval of the subscription. 
-                // The items and values appear in the order of the changes.
-            }
-        });
+        // Each item in the dataItems list has a corresponding value at 
+        // the same index in the dataValues list.
+        // Some items may appear multiple times if the item has a queue 
+        // size greater than 1 and the value changed more than once within 
+        // the publishing interval of the subscription. 
+        // The items and values appear in the order of the changes.
+    }
+});
+```
 
 ### ManagedDataItem
 
 A `ManagedDataItem` represents a MonitoredItem monitoring an attribute value (as opposed to an Event).
 
 Create a `ManagedDataItem` using a `ManagedSubscription` instance like this:
+```java
+ManagedDataItem dataItem = subscription.createDataItem(Identifiers.Server_ServerStatus_CurrentTime);
 
-    ManagedDataItem dataItem = subscription.createDataItem(Identifiers.Server_ServerStatus_CurrentTime);
-
-    if (!dataItem.getStatusCode.isGood()) {
-        throw new RuntimeException("uh oh!")
-    }
+if (!dataItem.getStatusCode.isGood()) {
+    throw new RuntimeException("uh oh!")
+}
+```
 
 Always check the StatusCode after creating or modifying a `ManagedDataItem`.
 
@@ -371,52 +377,55 @@ Always check the StatusCode after creating or modifying a `ManagedDataItem`.
 A `ManagedEventItem` represents a MonitoredItem that will receive Events from an Objects EventNotifier attribute.
 
 When subscribing to an Event a filter is required that specifies the types of events and fields that will be reported. Create a `ManagedEventItem` using a `ManagedSubscription` instance like this:
+```java
+EventFilter eventFilter = new EventFilter(
+    new SimpleAttributeOperand[]{
+        new SimpleAttributeOperand(
+            Identifiers.BaseEventType,
+            new QualifiedName[]{new QualifiedName(0, "EventId")},
+            AttributeId.Value.uid(),
+            null),
+        new SimpleAttributeOperand(
+            Identifiers.BaseEventType,
+            new QualifiedName[]{new QualifiedName(0, "Time")},
+            AttributeId.Value.uid(),
+            null),
+        new SimpleAttributeOperand(
+            Identifiers.BaseEventType,
+            new QualifiedName[]{new QualifiedName(0, "Message")},
+            AttributeId.Value.uid(),
+            null)
+    },
+    new ContentFilter(null)
+);
 
-    EventFilter eventFilter = new EventFilter(
-        new SimpleAttributeOperand[]{
-            new SimpleAttributeOperand(
-                Identifiers.BaseEventType,
-                new QualifiedName[]{new QualifiedName(0, "EventId")},
-                AttributeId.Value.uid(),
-                null),
-            new SimpleAttributeOperand(
-                Identifiers.BaseEventType,
-                new QualifiedName[]{new QualifiedName(0, "Time")},
-                AttributeId.Value.uid(),
-                null),
-            new SimpleAttributeOperand(
-                Identifiers.BaseEventType,
-                new QualifiedName[]{new QualifiedName(0, "Message")},
-                AttributeId.Value.uid(),
-                null)
-        },
-        new ContentFilter(null)
-    );
-
-    // Subscribe for Events from the Server Node's EventNotifier attribute.
-    ManagedEventItem eventItem = subscription.createEventItem(Identifiers.Server, eventFilter);
+// Subscribe for Events from the Server Node's EventNotifier attribute.
+ManagedEventItem eventItem = subscription.createEventItem(Identifiers.Server, eventFilter);
+```
 
 Events are reported to any ChangeListeners registered on the `ManagedSubscription`:
-
-    subscription.addChangeListener(new ChangeListener() {
-        @Override
-        public void onEventReceived(List<ManagedEventItem> eventItems, List<Variant[]> eventFields) {
-            
-            // Each item in the eventItems list has a corresponding set of 
-            // event field values at the same index in the eventFields list.
-            // The number of fields and their meaning depend on the filter.
-        }
-    });
+```java
+subscription.addChangeListener(new ChangeListener() {
+    @Override
+    public void onEventReceived(List<ManagedEventItem> eventItems, List<Variant[]> eventFields) {
+        
+        // Each item in the eventItems list has a corresponding set of 
+        // event field values at the same index in the eventFields list.
+        // The number of fields and their meaning depend on the filter.
+    }
+});
+```
 
 Because `ManagedEventItem`s can be created with different filters, it may be easier to register an `EventValueListener` directly on each event item instead:
-
-    eventItem.addEventValueListener(new ManagedEventItem.EventValueListener() {
-        @Override
-        public void onEventValueReceived(ManagedEventItem item, Variant[] value) {
-            
-            // A new event arrived, do something with it.
-        }
-    });
+```java
+eventItem.addEventValueListener(new ManagedEventItem.EventValueListener() {
+    @Override
+    public void onEventValueReceived(ManagedEventItem item, Variant[] value) {
+        
+        // A new event arrived, do something with it.
+    }
+});
+```
 
 ### OpcUaSubscriptionManager
 
