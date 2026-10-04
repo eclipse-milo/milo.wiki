@@ -1,0 +1,5 @@
+- [Home](Home)
+- [Client SDK](Client)
+- [Code Style](Code-Style)
+- [Release notes](Release-Notes)
+  - [1.2.0](Release-Notes-1.2.0)
