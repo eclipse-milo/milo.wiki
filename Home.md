@@ -1,49 +1,33 @@
-Eclipse Milo is an open-source implementation of OPC UA (IEC 62541) for Java. It includes a
-stack (transport, encoding, secure channels, security) and client and server SDKs built on top of
-it. Milo targets OPC UA 1.05 and runs on Java 17 or later.
+Eclipse Milo is an open-source implementation of OPC UA (IEC 62541) for Java. It includes
+an OPC UA stack and client and server SDKs. Milo targets OPC UA 1.05 and runs on Java 17 or later.
 
-## Getting started
+This user guide is being built for **Milo 1.2.0-SNAPSHOT**. Topic pages currently contain outlines
+and links to existing examples and guides. The [1.2.0 feature and migration guide](Release-Notes-1.2.0)
+is available for applications upgrading from 1.1.7.
 
-Releases are published to Maven Central. Add the SDK you need:
+<a id="getting-started"></a>
 
-```xml
-<dependency>
-    <groupId>org.eclipse.milo</groupId>
-    <artifactId>milo-sdk-client</artifactId>
-    <version>1.1.7</version>
-</dependency>
-```
+## Start here
 
-```xml
-<dependency>
-    <groupId>org.eclipse.milo</groupId>
-    <artifactId>milo-sdk-server</artifactId>
-    <version>1.1.7</version>
-</dependency>
-```
+- [Getting started](Getting-Started): dependencies, versions, and running the examples.
+- [OPC UA concepts](OPC-UA-Concepts): the vocabulary used throughout the guide.
+- [Your first client](First-Client) and [your first server](First-Server).
 
-The runnable examples are the best place to start:
+<a id="documentation"></a>
 
-- [Client examples](https://github.com/eclipse-milo/milo/tree/main/milo-examples/client-examples)
-  cover browsing, reading, writing, method calls, subscriptions, and events.
-  Most of them start the example server in-process through `ClientExampleRunner`, so they run
-  without external setup.
-- The [example server](https://github.com/eclipse-milo/milo/tree/main/milo-examples/server-examples)
-  shows a custom namespace, methods, and custom data types.
+## SDK guides
 
-To test a client against a server on the internet, use the public demo server at
-`opc.tcp://milo.digitalpetri.com:62541/milo`. The [README](https://github.com/eclipse-milo/milo#public-demo-server)
-lists its credentials.
+- [Client SDK](Client): connect, browse, read, write, subscribe, and call methods.
+- [Server SDK](Server): configure a server, build its address space, and connect it to live data.
+- [Examples](Examples): runnable code and suggested learning paths.
 
-## Documentation
+## Reference and operations
 
-- [Release notes](Release-Notes) has an upgrade guide for each release, starting with 1.2.0.
-- [Client SDK](Client) walks through connecting, browsing, reading, writing, and subscriptions.
-  It was written for Milo 0.x, so some API details have changed.
-- Feature guides live in the repository under
-  [docs/features](https://github.com/eclipse-milo/milo/tree/integration/1.2/docs/features).
-  The 1.2.0 guides cover Reverse Connect, the GDS client, node instantiation, the sampling
-  framework, and access control. A guide for Wireshark key logging covers 1.1.x as well.
+- [Reference](Reference): data types, security policies, configuration, and feature topics.
+- [Capabilities and limitations](Capabilities-and-Limitations).
+- [Troubleshooting](Troubleshooting), [diagnostics and Wireshark](Diagnostics-and-Wireshark),
+  and [deployment](Deployment).
+- [Release notes](Release-Notes).
 
 ## Getting help
 
@@ -52,10 +36,9 @@ lists its credentials.
 - Report security issues privately as described in the
   [security policy](https://github.com/eclipse-milo/milo/blob/main/SECURITY.md).
 - The [milo-dev mailing list](https://dev.eclipse.org/mailman/listinfo/milo-dev) and the
-  [milo tag on Stack Overflow](https://stackoverflow.com/questions/tagged/milo) have older
-  discussions.
+  [milo tag on Stack Overflow](https://stackoverflow.com/questions/tagged/milo) have older discussions.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](https://github.com/eclipse-milo/milo/blob/main/CONTRIBUTING.md) before
-opening a pull request. Contributors must sign the Eclipse Contributor Agreement.
+[Contributor resources](Contributing) link to build instructions, conventions, testing guidance,
+and architecture documentation in the source repository.
