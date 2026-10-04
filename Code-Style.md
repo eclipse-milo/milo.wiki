@@ -1,4 +1,4 @@
-# Code style
+<a id="code-style"></a>
 
 Code conventions and formatter configuration are maintained in the source repository:
 

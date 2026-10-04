@@ -1,4 +1,4 @@
-# Data types
+<a id="data-types"></a>
 
 Map OPC UA values to Java and work with built-in and application-defined types.
 

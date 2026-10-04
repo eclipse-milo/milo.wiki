@@ -1,4 +1,4 @@
-# Diagnostics and Wireshark
+<a id="diagnostics-and-wireshark"></a>
 
 Use logs, server diagnostics, and network captures to investigate a Milo application.
 

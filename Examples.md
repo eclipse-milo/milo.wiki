@@ -1,4 +1,4 @@
-# Examples
+<a id="examples"></a>
 
 Runnable examples remain in the Milo source repository. The links here pin the
 **1.2.0-SNAPSHOT** source used to prepare the guide.

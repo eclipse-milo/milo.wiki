@@ -1,4 +1,4 @@
-# GDS client
+<a id="gds-client"></a>
 
 Register an application, request certificates, and retrieve trust lists through a Global Discovery Server.
 

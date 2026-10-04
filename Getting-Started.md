@@ -1,4 +1,4 @@
-# Getting started
+<a id="getting-started"></a>
 
 Milo runs on Java 17 or later. Add the client or server SDK to your application, then use the
 [examples](Examples) to explore the API.

@@ -1,4 +1,4 @@
-# Client recovery and limits
+<a id="client-recovery-and-limits"></a>
 
 Handle connection loss and size requests for the server the client is using.
 

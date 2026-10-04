@@ -1,4 +1,4 @@
-# Server historical access
+<a id="server-historical-access"></a>
 
 Connect the SDK history service hooks to application-owned historical storage.
 

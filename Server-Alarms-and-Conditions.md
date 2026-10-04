@@ -1,4 +1,4 @@
-# Alarms and Conditions
+<a id="alarms-and-conditions"></a>
 
 Model condition state and expose alarm behavior to OPC UA clients.
 

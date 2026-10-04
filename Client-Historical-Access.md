@@ -1,4 +1,4 @@
-# Client historical access
+<a id="client-historical-access"></a>
 
 Read historical data from a server that provides history services.
 

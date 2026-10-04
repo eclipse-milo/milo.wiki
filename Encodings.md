@@ -1,4 +1,4 @@
-# Encodings
+<a id="encodings"></a>
 
 Use Binary, XML, and JSON encoding and understand representation compatibility.
 

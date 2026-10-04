@@ -1,4 +1,4 @@
-# Server configuration
+<a id="server-configuration"></a>
 
 Configure endpoints, limits, identity validation, and the server lifecycle.
 

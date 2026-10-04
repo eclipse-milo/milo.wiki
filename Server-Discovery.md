@@ -1,4 +1,4 @@
-# Server discovery
+<a id="server-discovery"></a>
 
 Make endpoints discoverable and describe registration with a Local Discovery Server.
 

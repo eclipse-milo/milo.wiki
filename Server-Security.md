@@ -1,4 +1,4 @@
-# Server security
+<a id="server-security"></a>
 
 Provision application identity, configure trust, and expose secured endpoints.
 

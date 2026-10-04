@@ -1,4 +1,4 @@
-# Server methods
+<a id="server-methods"></a>
 
 Expose application operations as OPC UA Methods.
 

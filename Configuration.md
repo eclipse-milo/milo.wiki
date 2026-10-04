@@ -1,4 +1,4 @@
-# Configuration reference
+<a id="configuration-reference"></a>
 
 Find important client and server settings, their units, and their interactions.
 

@@ -1,4 +1,4 @@
-# Contributing
+<a id="contributing"></a>
 
 The Wiki documents using Milo. Instructions for building and changing Milo, along with its
 architecture documentation, live in the source repository.

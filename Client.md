@@ -1,4 +1,4 @@
-# Client SDK
+<a id="client-sdk"></a>
 
 Build an OPC UA client with `OpcUaClient`. Start with [Getting started](Getting-Started) and
 [Your first client](First-Client), then use the topics below for individual tasks.
@@ -37,7 +37,7 @@ reference material. Applications upgrading from 1.1.7 should also read the
 
 ## Methods
 
-[Methods](Client-Methods) covers calling methods and handling argument and output results.
+The [method guide](Client-Methods) covers calling methods and handling argument and output results.
 
 <a id="managedsubscription"></a>
 <a id="manageddataitem"></a>
@@ -46,7 +46,7 @@ reference material. Applications upgrading from 1.1.7 should also read the
 
 ## Subscriptions
 
-[Subscriptions](Client-Subscriptions) covers `OpcUaSubscription`, data and event items,
+The [subscription guide](Client-Subscriptions) covers `OpcUaSubscription`, data and event items,
 synchronization, and listeners.
 
 <a id="attributes"></a>

@@ -1,4 +1,4 @@
-# Connecting
+<a id="connecting"></a>
 
 Discover a server, select an endpoint, configure identity, and manage the client connection.
 

@@ -1,4 +1,4 @@
-# Server sampling
+<a id="server-sampling"></a>
 
 Produce monitored values with the default sampler or a custom device sampling group.
 

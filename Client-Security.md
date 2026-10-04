@@ -1,4 +1,4 @@
-# Client security
+<a id="client-security"></a>
 
 Configure application identity and validate the server certificate for a secured connection.
 
