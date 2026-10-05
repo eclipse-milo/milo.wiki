@@ -33,6 +33,7 @@ Enabling the flag creates entries for existing Sessions and Subscriptions, and d
 
 This helper takes the running `OpcUaServer` and a connected `OpcUaClient`. It enables diagnostics through the managed ServerDiagnostics node, reads CurrentSessionCount through the client, and checks the Read status before using the value. The count includes the client doing the Read. Imports are `ServerDiagnosticsTypeNode` from `sdk.server.model.objects`, the built-in `DataValue` and `unsigned.UInteger`, and the usual client and server API classes. The owning application must restore its intended EnabledFlag after collecting evidence.
 
+<!-- snippet: snippets/FeatureSnippets.java#diagnostics-enable -->
 ```java
 static UInteger enableAndReadSessionCount(OpcUaServer server, OpcUaClient client)
     throws UaException {
@@ -78,8 +79,9 @@ This helper selects a Basic256Sha256 endpoint with SignAndEncrypt and reads Curr
 - the application key pair and certificate chain
 - a configured server certificate validator, as in [Client security](Client-Security)
 
-The writer does not set file permissions. On POSIX systems, create an owner-only directory or pre-create an owner-only file. Otherwise the process umask controls the file mode, which may allow other users to read it. `Path`, `TimeUnit`, and the Java security types come from the JDK. The complete fixture linked below supplies all Milo imports.
+The writer does not set file permissions. On POSIX systems, create an owner-only directory or pre-create an owner-only file. Otherwise the process umask controls the file mode, which may allow other users to read it. `Path`, `TimeUnit`, and the Java security types come from the JDK. The linked sample source has all Milo imports.
 
+<!-- snippet: snippets/FeatureSnippets.java#key-log -->
 ```java
 static DataValue readWithKeyLog(
     Path keyLogPath,
@@ -171,13 +173,13 @@ The source `KeyLogExample` prints key-log contents to the console as a demonstra
 
 The key-writer Javadoc and demonstration links below point to the corrected instructions in [an unmerged documentation PR](https://github.com/eclipse-milo/milo/pull/2094). Those instructions document the tested TShark preferences and port setting. The repository guide covers callback placement, key-log format, threading, and writer tests for contributors.
 
-- [Runnable fixture: WikiDiagnosticsTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiDiagnosticsTest.java)
+- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
 
-- [Key writer contract](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/WiresharkKeyLogWriter.java)
+- [Key writer contract](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/WiresharkKeyLogWriter.java)
 - [Security listener contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/SecurityKeysListener.java)
 - [Diagnostics authorization modes](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/SessionSecurityDiagnosticsAccessMode.java)
-- [Source key-log guide and contributor details](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/docs/features/wireshark-key-log.md)
-- [Demonstration KeyLogExample](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/KeyLogExample.java)
+- [Source key-log guide and contributor details](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/docs/features/wireshark-key-log.md)
+- [Demonstration KeyLogExample](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/KeyLogExample.java)
 
 ## Related pages
 

@@ -48,6 +48,7 @@ Read, Write, Call, Browse, and CreateMonitoredItems ask the controller on every 
 
 In this static Variable policy change, `node` starts readable and is sampled by a cached-policy managed namespace. Import `org.eclipse.milo.opcua.sdk.core.AccessLevel`.
 
+<!-- snippet: snippets/ServerSnippets.java#access-revoke -->
 ```java
 node.setUserAccessLevel(AccessLevel.toValue(AccessLevel.NONE));
 server.getAccessControlManager().invalidateReadAccess(node.getNodeId());
@@ -67,9 +68,9 @@ Exceptions, missing answers, and unknown nodes can preserve a previous decision,
 
 ## Examples and reference
 
-- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
-- [Controller implementation and test guide](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/docs/features/access-control.md)
+- [Controller implementation and test guide](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/docs/features/access-control.md)
 - [Access manager API](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/access/AccessControlManager.java)
 - [Session-aware filter example](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/RestrictedAccessFilter.java)
 - [Device access changes](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)

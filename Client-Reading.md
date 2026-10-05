@@ -12,6 +12,7 @@ Read values with their quality and timestamps. These examples require a connecte
 
 This helper reads an Int32 Variable. It rejects Bad and Uncertain results before interpreting the payload, then explicitly rejects any other Java type. The caller supplies `nodeId`, and the helper neither connects nor disconnects the shared client.
 
+<!-- snippet: snippets/ClientSnippets.java#read -->
 ```java
 static int readInt32(OpcUaClient client, NodeId nodeId) throws UaException {
   DataValue value = client.readValue(0.0, TimestampsToReturn.Both, nodeId);
@@ -60,7 +61,7 @@ Reads create no subscription and reserve no cursor. The caller still owns the cl
 - [ReadExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadExample.java): Read service values from the local ExampleServer.
 - [ReadNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadNodeExample.java): Read typed model wrappers and cached attributes.
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
 - [Read service and value helpers](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 - [DataValue](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/builtin/DataValue.java)

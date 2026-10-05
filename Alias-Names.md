@@ -30,6 +30,7 @@ Use the standard categories, or add application categories with `AliasCategoryCo
 
 This helper publishes an alias for an existing local Variable through a running manager and returns the created or existing alias NodeId. The second `AliasTarget` argument is the serverUri, and null selects the local server.
 
+<!-- snippet: snippets/FeatureSnippets.java#alias_publish -->
 ```java
 static NodeId publishCounterAlias(AliasManager aliases, NodeId targetId) throws UaException {
   return aliases.addAlias(
@@ -58,6 +59,7 @@ A stopped manager throws `IllegalStateException`. The programmatic API is truste
 
 `FindAlias` takes a Part 4 Like pattern and a reference-type filter. A null NodeId filter means no restriction. Searching a category also searches its nested categories. The address space is the source of truth, not a separately maintained alias index. This helper calls the standard root Method and decodes its results.
 
+<!-- snippet: snippets/FeatureSnippets.java#alias_find -->
 ```java
 static List<AliasNameDataType> findAliases(OpcUaClient client, String pattern)
     throws UaException {
@@ -85,7 +87,7 @@ static List<AliasNameDataType> findAliases(OpcUaClient client, String pattern)
 }
 ```
 
-In the local fixture, searching for `Demo.%` finds the `Demo.Counter` alias. To read a local target, resolve its ExpandedNodeId with the client's namespace table. An unmatched pattern returns an empty list. A 513-character pattern exceeds the default limit, and the helper throws `UaException` with `Bad_InvalidArgument`.
+With the alias published above, searching for `Demo.%` finds `Demo.Counter`. To read a local target, resolve its ExpandedNodeId with the client's namespace table. An unmatched pattern returns an empty list. A 513-character pattern exceeds the default limit, and the helper throws `UaException` with `Bad_InvalidArgument`.
 
 Validate each target's server and namespace qualifiers before using it. Remote targets require the correct remote connection. Alias names do not grant permission to read or write their targets.
 
@@ -121,7 +123,7 @@ Manager startup rolls back its work on failure. Shutdown unbinds the manager's h
 
 - [AliasNamesExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java) runs against ExampleServer, whose AliasManager creates a MiloDemo category under TagVariables and enables FindAliasVerbose. The example calls both lookup forms and reads the first resolved target.
 
-- [Runnable fixture: WikiFeatureAliasesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/test/aliases/WikiFeatureAliasesTest.java)
+- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
 
 - [AliasManager lifecycle and mutation contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/aliases/AliasManager.java)
 - [Category configuration](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/aliases/AliasCategoryConfig.java)

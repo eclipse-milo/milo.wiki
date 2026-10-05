@@ -22,6 +22,7 @@ A group supplies its validator unless `setCertificateValidator(...)` explicitly 
 
 The following configuration trusts a server certificate obtained and approved through an independent provisioning process. It selects Basic256Sha256 with SignAndEncrypt, enables all optional validator checks, and enables Session endpoint validation. It returns an unconnected client, which the caller must connect and disconnect using the lifecycle in [Connecting](Client-Connecting).
 
+<!-- snippet: snippets/ClientSnippets.java#security -->
 ```java
 static OpcUaClient secureClient(
     String discoveryUrl,
@@ -108,7 +109,7 @@ The in-memory objects in this example hold no file watchers to close. File-backe
 
 - [ClientExampleRunner](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ClientExampleRunner.java): Inspect the example harness's certificate and identity setup. Choose production trust explicitly.
 
-- [Runnable fixture: WikiClientSecurityTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientSecurityTest.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
 - [Identity, group, and validator configuration](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClientConfigBuilder.java)
 - [DefaultClientCertificateValidator](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/DefaultClientCertificateValidator.java)

@@ -33,8 +33,9 @@ Manager events distinguish socket acceptance, ReverseHello rejection, pending st
 
 ## A complete local connection lifecycle
 
-This helper takes a running local server and an `OpcUaClientConfig` already selected for it. It opens a loopback listener on an ephemeral port, adds a server target, reads a standard value over the reverse connection, and closes both sides of the workflow. The fixture supplies an anonymous None endpoint only for the local test. For deployment, supply certificate identity, explicit trust, a secured endpoint, and user authentication as in [Client security](Client-Security).
+This helper takes a running local server and an `OpcUaClientConfig` already selected for it. It opens a loopback listener on an ephemeral port, adds a server target, reads a standard value over the reverse connection, and closes both sides of the workflow. Use an anonymous None endpoint only for a local test. For deployment, supply certificate identity, explicit trust, a secured endpoint, and user authentication as in [Client security](Client-Security).
 
+<!-- snippet: snippets/FeatureSnippets.java#reverse -->
 ```java
 static DataValue reverseRead(OpcUaServer server, OpcUaClientConfig config) throws Exception {
   try (var manager =
@@ -160,14 +161,14 @@ Validate interoperability and routing for each peer and network deployment.
 - [ReverseConnectExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReverseConnectExample.java): discovery-first against the local ExampleServer, with a localhost:48060 listener and None endpoint.
 - [Shared-listener example](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReverseConnectSharedListenerExample.java): two local ExampleServers on 12686/12687 share an acceptor keyed by ServerUri.
 
-- [Runnable fixture: WikiFeatureReverseTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiFeatureReverseTest.java)
+- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
 
 - [ReverseConnectManager listener and candidate lifecycle](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/reverse/ReverseConnectManager.java)
 - [Discovery-first client](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/reverse/DiscoveryFirstReverseConnectClient.java)
 - [Shared acceptor](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/reverse/ReverseConnectAcceptor.java)
 - [Server target configuration](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/reverse/ReverseConnectTarget.java)
 - [Server target controls](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/reverse/ReverseConnectTargetHandle.java)
-- [Transport architecture and contributor details](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/docs/features/reverse-connect.md)
+- [Transport architecture and contributor details](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/docs/features/reverse-connect.md)
 
 ## Related pages
 

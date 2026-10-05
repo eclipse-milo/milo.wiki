@@ -18,6 +18,7 @@ Leave the inherited data-item callbacks in place for ordinary Variables. The def
 
 Override `samplingManagerConfig()` in a managed namespace. Import `SamplingManagerConfig` and `ReadAccessPolicy` from `org.eclipse.milo.opcua.sdk.server.sampling`. This example sets a 100 ms floor and cached authorization, which requires application invalidation as described below.
 
+<!-- snippet: snippets/SamplingSnippets.java#sampling -->
 ```java
 @Override
 protected SamplingManagerConfig samplingManagerConfig() {
@@ -27,7 +28,7 @@ protected SamplingManagerConfig samplingManagerConfig() {
 }
 ```
 
-The manager rounds a requested interval up to a whole millisecond, raises it to the minimum, and then rounds it up to the next bucket. The default bucket size is 25 ms, and a bucket size of zero disables bucketing. With this configuration, the fixture's 50 ms request is revised to 100 ms. With unmodified defaults the minimum is 1 ms, but bucketing normally makes the fastest periodic group 25 ms.
+The manager rounds a requested interval up to a whole millisecond, raises it to the minimum, and then rounds it up to the next bucket. The default bucket size is 25 ms, and a bucket size of zero disables bucketing. With this configuration, a 50 ms request is revised to 100 ms. With unmodified defaults the minimum is 1 ms, but bucketing normally makes the fastest periodic group 25 ms.
 
 The client must be told the revised interval. Do not create a second manager beside the inherited one. A Variable's `MinimumSamplingInterval` and the server limits apply before the namespace revision hook. With the Variable default of -1, a zero request can be revised to the publishing interval first. Set a Variable's minimum deliberately when testing fastest-rate behavior.
 
@@ -43,6 +44,7 @@ A missing entry becomes `Bad_NoData`. An adapter failure produces `Bad_Communica
 
 The inherited manager sends the group data items for every monitored attribute. This fragment does not check the attribute, so it wrongly answers a non-Value item, such as DisplayName, with the device value for that NodeId. Where clients can monitor other attributes, partition the items inside `sample()` as [DeviceSamplingGroup does](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java#L90-L98). Deliver device results only to Value items, and read the other attributes through the address space for each Session.
 
+<!-- snippet: snippets/SamplingSnippets.java#batch-group -->
 ```java
 static final class BatchGroup extends SamplingGroup {
   private final Function<List<NodeId>, Map<NodeId, DataValue>> readBatch;
@@ -83,6 +85,7 @@ static final class BatchGroup extends SamplingGroup {
 
 In the owning namespace, install the group through the factory. `readBatch` is the application-owned adapter used above.
 
+<!-- snippet: snippets/SamplingSnippets.java#batch-factory -->
 ```java
 @Override
 protected SamplingGroupFactory samplingGroupFactory() {
@@ -100,7 +103,7 @@ The group and factory need these imports:
 - `java.util.List`, `java.util.Map`, `java.util.function.Function`, and `java.util.concurrent.CompletionStage`
 - `org.jspecify.annotations.Nullable`
 
-In the local fixture, three monitored Values share one group, and one adapter call reads all three NodeIds. Deleting the subscription removes the group.
+When three monitored Values share one group, one adapter call reads all three NodeIds. Deleting their subscription removes the group.
 
 The `DeviceSamplingGroup` source example is a larger implementation backed by an in-memory example device. A real driver must map NodeIds and attributes to device addresses, bound its requests, and return a `CompletionStage` that completes only after delivery or failure for the turn. Call `deliver(item, value)` to apply timestamp selection and deliver to the item. For non-Value items, the source example groups reads by Session and calls `AddressSpace.read(...)` with that Session's `ReadContext`.
 
@@ -140,11 +143,10 @@ If samples arrive twice, look for an inherited producer running alongside a lega
 
 ## Examples and reference
 
-- [Device batching fixture](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerBatchingTest.java)
+- [Sample source: SamplingSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/SamplingSnippets.java)
 
-- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
 
-- [Sampling framework source guide](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/docs/features/sampling.md)
+- [Sampling framework source guide](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/docs/features/sampling.md)
 - [Device namespace](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)
 - [Device group](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java)
 - [Sampling lifecycle and contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/sampling/package-info.java)

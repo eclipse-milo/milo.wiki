@@ -23,6 +23,7 @@ For raw data, choose the time interval, maximum values per node, and whether you
 
 This helper requests unmodified raw data with Both timestamps, two values per node, and no bounding values. It rejects a nonpositive `maxPages`, stops after that many pages, and releases any remaining continuation point when it exits early. `sendHistoryRead` builds and sends the one-node request for both page reads and the release. The caller supplies a connected client, a history-enabled NodeId, and explicit start and end times.
 
+<!-- snippet: snippets/HistorySnippets.java#history -->
 ```java
 static List<DataValue> readRawHistory(
     OpcUaClient client, NodeId nodeId, DateTime start, DateTime end, int maxPages)
@@ -91,7 +92,7 @@ static HistoryReadResult sendHistoryRead(
 
 When a node's `HistoryReadResult` is Good, decode its `HistoryData` envelope if one is present. Treat a null or body-less envelope as an empty page. A `Good_NoData` result can legitimately omit the body.
 
-A successful operation does not make every historical sample Good. The helper keeps each stored `DataValue` with its status and timestamps. In the local fixture, one of the three returned Int32 samples is `Bad_SensorFailure`, and the helper keeps it.
+A successful operation does not make every historical sample Good. The helper keeps each stored `DataValue` with its status and timestamps. A stored sample with `Bad_SensorFailure`, for example, stays in the list with that status.
 
 The static encoding context decodes the standard history envelope. Custom structures inside its Variants can require dynamic type discovery and separate ExtensionObject decoding. The body type depends on the requested mode. Modified data uses `HistoryModifiedData`, and event history uses the matching event-history result structure. Do not cast every successful body to `HistoryData`.
 
@@ -103,7 +104,7 @@ A server can reclaim an older point from your Session to make room for a new req
 
 To release an abandoned point, send the HistoryRead request with `releaseContinuationPoints=true` and inspect the release result. The example's `finally` block makes a release failure visible. If your application already holds an earlier processing exception, add the cleanup failure as a suppressed exception so neither diagnostic is lost.
 
-At this baseline, the default server service adapter does not pass the release flag into `AddressSpace.historyRead`. A conforming custom server provider that needs explicit release must handle it at the service boundary. The fixture's provider does this. See [Server historical access](Server-Historical-Access) for the implementation boundary and resource limits.
+At this baseline, the default server service adapter does not pass the release flag into `AddressSpace.historyRead`. A conforming custom server provider that needs explicit release must handle it at the service boundary. [Server historical access](Server-Historical-Access) shows how, and covers the implementation boundary and resource limits.
 
 ## Handle errors and retries
 
@@ -115,9 +116,9 @@ Milo's default server address-space history hooks return `Bad_HistoryOperationUn
 
 ## Examples and reference
 
-- [ProsysHistoryReadExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java): Targets an external Prosys Simulation Server. Its run body is tested against a local Milo provider, not a vendor server. Endpoint setup and vendor interoperability remain external requirements.
+- [ProsysHistoryReadExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java): Targets an external Prosys Simulation Server. Endpoint setup and vendor interoperability remain external requirements.
 
-- [Runnable fixture: WikiClientHistoryTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientHistoryTest.java)
+- [Sample source: HistorySnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/HistorySnippets.java)
 
 - [HistoryRead APIs and request encoding](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 - [HistoryReadDetails and concrete modes](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/structured/HistoryReadDetails.java)

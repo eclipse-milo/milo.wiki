@@ -20,6 +20,7 @@ An `ApplicationRecordDataType` includes the ApplicationUri, application type, lo
 
 This helper reuses an existing record, creates one only when none exists, and refuses an ambiguous result. The caller supplies a client connected to the GDS and the complete record.
 
+<!-- snippet: snippets/FeatureSnippets.java#gds_registration -->
 ```java
 static NodeId findOrRegister(OpcUaClient client, ApplicationRecordDataType record)
     throws UaException {
@@ -73,8 +74,9 @@ The following bounded helper works with a local CA that issues after one pending
 - the CA certificate that directly issued the leaf, which the application already trusts
 - an application-owned group
 
-The helper verifies the leaf signature against that CA and installs the issued certificate with the caller's key pair. Imports and group construction are in the linked fixture.
+The helper verifies the leaf signature against that CA and installs the issued certificate with the caller's key pair. Imports are in the linked sample source.
 
+<!-- snippet: snippets/FeatureSnippets.java#gds_signing -->
 ```java
 static X509Certificate requestAndInstall(
     GdsClient gds,
@@ -124,6 +126,7 @@ For GDS-managed trust, configure an application-owned `TrustListManager` in the 
 
 This helper retrieves the selected GDS group's trust list and applies it to that manager. The connection and manager must already be trusted and configured. No trust decision comes from an arbitrary discovery response.
 
+<!-- snippet: snippets/FeatureSnippets.java#gds_trust -->
 ```java
 static void pullTrustList(
     OpcUaClient client, NodeId applicationId, NodeId groupId, TrustListManager trust)
@@ -164,16 +167,16 @@ FakeGdsNamespace accepts signing calls on a None channel and does not enforce th
 
 ## Examples and reference
 
-[GdsPullExample](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) targets an external GDS selected by `gds.endpoint`, `gds.username`, and `gds.password`. Their defaults are `opc.tcp://localhost:58810/GlobalDiscoveryServer`, `appadmin`, and `demo`. The example requires enrollment rights and mutual certificate trust. It requests a certificate for a throwaway key pair, polling at most 30 times, two seconds apart. It verifies and prints the issued certificate without installing it, then applies the pulled trust list to its file-based group. Local FakeGdsNamespace tests cover the exact `run` body's success and rejection paths. The launcher, external defaults, and vendor GDS behavior are not validated.
+[GdsPullExample](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) targets an external GDS selected by `gds.endpoint`, `gds.username`, and `gds.password`. Their defaults are `opc.tcp://localhost:58810/GlobalDiscoveryServer`, `appadmin`, and `demo`. The example requires enrollment rights and mutual certificate trust. It requests a certificate for a throwaway key pair, polling at most 30 times, two seconds apart. It verifies and prints the issued certificate without installing it, then applies the pulled trust list to its file-based group. Its external defaults and its behavior against a vendor GDS are not validated.
 
-- [GDS contributor guide and model regeneration](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/docs/features/gds-client.md)
+- [GDS contributor guide and model regeneration](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/docs/features/gds-client.md)
 
-- [Runnable fixture: WikiFeatureGdsTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/gds/WikiFeatureGdsTest.java)
+- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
 
 - [GdsClient operations and output validation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/GdsClient.java)
 - [TrustListReader](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/TrustListReader.java)
 - [TrustListApplier](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/TrustListApplier.java)
-- [Pull workflow example](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java)
+- [Pull workflow example](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java)
 - [FakeGdsNamespace test implementation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds-testing/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/testing/FakeGdsNamespace.java)
 
 ## Related pages

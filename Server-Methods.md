@@ -21,8 +21,9 @@ This nested handler accepts one nonnegative, finite, scalar Double and returns i
 - `org.eclipse.milo.opcua.stack.core.types.builtin.LocalizedText`, `StatusCode`, and `Variant`
 - `org.eclipse.milo.opcua.stack.core.types.structured.Argument`
 
-`InvocationContext` is the inherited nested type `AbstractMethodInvocationHandler.InvocationContext`. The linked fixture supplies the enclosing namespace and client calls.
+`InvocationContext` is the inherited nested type `AbstractMethodInvocationHandler.InvocationContext`.
 
+<!-- snippet: snippets/ServerSnippets.java#method -->
 ```java
 static final class SquareRoot extends AbstractMethodInvocationHandler {
   SquareRoot(UaMethodNode node) {
@@ -93,7 +94,7 @@ Bound device and network work. Design retries around whether the operation is id
 
 ## Examples and reference
 
-- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
 - [Handler and binding contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/methods/package-info.java)
 - [Method bindings](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/methods/MethodBindings.java)

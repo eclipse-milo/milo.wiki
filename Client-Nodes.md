@@ -28,6 +28,7 @@ Properties are referenced Variable nodes, not Java fields on the remote object. 
 
 This helper deliberately stages an Int32 value locally, writes that one attribute, and refreshes it. The caller supplies a connected client and a writable Int32 Variable. The helper mutates a shared cached wrapper, so coordinate concurrent callers before staging or synchronizing values.
 
+<!-- snippet: snippets/ClientSnippets.java#node -->
 ```java
 static void synchronizeValue(OpcUaClient client, NodeId nodeId, int value) throws UaException {
   UaVariableNode node = client.getAddressSpace().getVariableNode(nodeId);
@@ -77,7 +78,7 @@ The client owns its address-space cache. The application owns any retained wrapp
 
 - [ReadNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadNodeExample.java): Read standard model wrappers against the local ExampleServer.
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
 - [AddressSpace](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/AddressSpace.java)
 - [UaNode refresh, synchronize, cache lifecycle](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/nodes/UaNode.java)

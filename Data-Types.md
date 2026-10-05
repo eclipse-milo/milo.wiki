@@ -40,6 +40,7 @@ Binary decoding produces boxed arrays. JSON decoding produces primitive arrays f
 
 This fragment uses `uint(...)` from `Unsigned` and `Instant` from `java.time`:
 
+<!-- snippet: snippets/DataSnippets.java#matrix -->
 ```java
 Matrix grid =
     new Matrix(
@@ -72,6 +73,7 @@ Every Session establishment resets the client's type tree, dynamic manager, and 
 
 Given a connected `OpcUaClient` and a Variable NodeId resolved from the server's namespace URI, this helper checks quality and decodes an ExtensionObject:
 
+<!-- snippet: snippets/DataSnippets.java#dynamic-structure -->
 ```java
 static UaStructuredType readStructure(OpcUaClient client, NodeId variableId) throws UaException {
   DataValue value = client.readValue(0, TimestampsToReturn.Both, variableId);
@@ -85,7 +87,7 @@ static UaStructuredType readStructure(OpcUaClient client, NodeId variableId) thr
 }
 ```
 
-For the fixture's `TestNamespace` matrix structure, the helper returns a `DynamicStructType` whose `getMembers()` map includes `BuiltinMatrix`, `EnumMatrix`, and `StructMatrix`. `BuiltinMatrix` is a 2-by-2 matrix of Int32 values 0 through 3.
+For a structure discovered at runtime, the helper returns a `DynamicStructType`. Its `getMembers()` map holds the decoded fields by name, and a Matrix field keeps its dimensions.
 
 A missing Variable raises `Bad_NodeIdUnknown` before decoding. A scalar Variable raises the helper's `IllegalArgumentException`. Decode failures propagate as unchecked `UaSerializationException`. Check the actual structure type instead of casting every result to `DynamicStructType`.
 
@@ -107,6 +109,7 @@ Subtype-enabled fields must identify the actual structured type. Dynamic codecs 
 
 Use a `GenericDataTypeCodec<T>` when the application has a stable Java representation. Implement `getType()`, `encodeType(...)`, and `decodeType(...)` with consistent field order and names, and with matching scalar, array, enum, Matrix, and structure calls. The value's `UaStructuredType` identity methods must match the server metadata. Register both the DataType ID and available encoding IDs, resolved against the actual namespace table:
 
+<!-- snippet: snippets/DataSnippets.java#register-codec -->
 ```java
 client
     .getStaticDataTypeManager()
@@ -131,7 +134,7 @@ The legacy dictionary reader, manager, and corresponding dtd-core packages have 
 
 A client reading from a server that exposes only the older DataTypeDictionary mechanism needs the legacy initializer in `milo-dtd-reader`. Configure `DataTypeManagerFactory.eager(new LegacyDataTypeManagerInitializer(client))` through `setDynamicDataTypeManagerFactory(...)` before discovery, as the linked legacy example does. This is an explicit alternative to the default DataTypeDefinition mechanism, not an automatic fallback, and it does not guarantee support for every vendor dictionary.
 
-That example targets an external Unified Automation demo server and a vendor-specific Variable. Its hardcoded address and namespace indexes are not local tutorial defaults. Supply your own reachable server, trust and identity configuration, model, and resolved NodeIds, then validate dictionary parsing, reads, and writes there. The example body was tested against a local Milo BSD dictionary fixture, not the vendor server.
+That example targets an external Unified Automation demo server and a vendor-specific Variable. Its hardcoded address and namespace indexes are not local tutorial defaults. Supply your own reachable server, trust and identity configuration, model, and resolved NodeIds, then validate dictionary parsing, reads, and writes there.
 
 ## Ownership
 
@@ -143,8 +146,7 @@ If encoding fails before a Write is sent, the call performs no server write. Suc
 
 ## Examples and reference
 
-- [Runnable fixture: WikiDataTypesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiDataTypesTest.java)
-- [Runnable fixture: WikiEncodingGuidesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiEncodingGuidesTest.java)
+- [Sample source: DataSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/DataSnippets.java)
 
 - [Custom Java codec read/write example](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java)
 - [Legacy dictionary example and external prerequisite](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/LegacyDataTypeDictionaryExample.java)

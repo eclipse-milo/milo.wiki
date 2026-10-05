@@ -35,13 +35,14 @@ If you subclass `FileBasedTrustListManager` or `MemoryTrustListManager`, put cus
 
 This in-memory fragment suits a local test and does not persist trust or keys. Import all three classes from `org.eclipse.milo.opcua.stack.core.security`.
 
+<!-- snippet: snippets/ServerSnippets.java#trust -->
 ```java
 var trustList = new MemoryTrustListManager();
 var rejected = new MemoryCertificateQuarantine();
 var validator = new DefaultServerCertificateValidator(trustList, rejected);
 ```
 
-With an empty trust list, validating an unknown application certificate fails with `Bad_SecurityChecksFailed` and records it in quarantine. Adding the verified peer certificate to the trust list lets validation pass. Removing it makes a later validation fail again. This exercises the trust boundary with locally generated material, not vendor interoperability.
+With an empty trust list, validating an unknown application certificate fails with `Bad_SecurityChecksFailed` and records it in quarantine. Adding the verified peer certificate to the trust list lets validation pass. Removing it makes a later validation fail again.
 
 When subclassing `DefaultServerCertificateValidator`, put custom checks in its four-argument validation override and preserve the profile when calling `super`. SDK calls bypass an override of only the older three-argument method. See the [validator migration note](Release-Notes-1.2.0#server-certificate-groups).
 
@@ -73,7 +74,7 @@ Coordinate writes from multiple store instances or processes. A keystore's atomi
 
 ## Examples and reference
 
-- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
 - [Certificate and policy contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/package-info.java)
 - [Validator checks](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/DefaultServerCertificateValidator.java)

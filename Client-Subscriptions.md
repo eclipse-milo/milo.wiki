@@ -12,6 +12,7 @@ A Subscription controls publishing cadence, keep-alives, lifetime, priority, and
 
 This example installs its listener before synchronizing the item, waits a bounded time for one notification, checks its status, and deletes the Subscription in `finally`. It returns only the first notification, normally the initial value, which a server sends without waiting for a change.
 
+<!-- snippet: snippets/ClientSnippets.java#data_subscription -->
 ```java
 static DataValue firstNotification(OpcUaClient client, NodeId nodeId) throws Exception {
   var subscription = new OpcUaSubscription(client);
@@ -53,6 +54,7 @@ An event item monitors a node's EventNotifier attribute with an `EventFilter`. T
 
 This example selects `EventId` followed by `Message` and returns the first event's fields.
 
+<!-- snippet: snippets/ClientSnippets.java#event_subscription -->
 ```java
 static Variant[] firstEvent(OpcUaClient client, NodeId notifierId) throws Exception {
   var subscription = new OpcUaSubscription(client);
@@ -101,7 +103,7 @@ Delete subscriptions before disconnecting when possible, and stop application co
 - [SubscriptionDataExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionDataExample.java): Receive data changes and inspect subscription delivery.
 - [SubscriptionEventExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionEventExample.java): Select and receive event fields.
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
 - [OpcUaSubscription lifecycle and listeners](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/subscriptions/OpcUaSubscription.java)
 - [OpcUaMonitoredItem configuration and state](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/subscriptions/OpcUaMonitoredItem.java)

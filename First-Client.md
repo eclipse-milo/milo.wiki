@@ -10,6 +10,7 @@ This program connects to the [first server](First-Server), reads its Temperature
 
 Save this as `src/main/java/org/eclipse/milo/examples/wiki/FirstClient.java`:
 
+<!-- snippet: FirstClient.java -->
 ```java
 package org.eclipse.milo.examples.wiki;
 
@@ -125,7 +126,7 @@ Use [Browsing](Client-Browsing) to discover more Nodes, then [Writing](Client-Wr
 - [Client examples README](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/README.md)
 - [OpcUaClient](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java) and [AnonymousProvider](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/identity/AnonymousProvider.java)
 
-The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/README.md) contains the complete programs and a test that runs them together.
 
 ## Related pages
 

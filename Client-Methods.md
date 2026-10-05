@@ -16,8 +16,9 @@ Do not substitute the Method's type-definition object. A server can share a Meth
 
 ## Use Call and inspect the result
 
-This helper expects a square-root Method with one Double input and one Double output. The caller supplies the correct object and method NodeIds. The local fixture attaches it to `NodeIds.ObjectsFolder`. Another server's model will use different identifiers.
+This helper expects a square-root Method with one Double input and one Double output. The caller supplies the object and method NodeIds from the server's model.
 
+<!-- snippet: snippets/ClientSnippets.java#method -->
 ```java
 static double callSquareRoot(OpcUaClient client, NodeId objectId, NodeId methodId, double input)
     throws UaException {
@@ -35,7 +36,7 @@ static double callSquareRoot(OpcUaClient client, NodeId objectId, NodeId methodI
 }
 ```
 
-With an input of 16.0 the fixture method returns 4.0. A String input produces `Bad_InvalidArgument` with a corresponding `Bad_TypeMismatch` input result. The helper throws on a non-Good method result. Use the raw result when you need per-argument status for a UI or log.
+With an input of 16.0, the method returns 4.0. A Milo server answers a String input with `Bad_InvalidArgument` and a `Bad_TypeMismatch` input argument result. The helper throws on a non-Good method result. Use the raw result when you need per-argument status for a UI or log.
 
 The batch `client.call(List<CallMethodRequest>)` returns a `CallResponse`. Validate the service result, expected result count, and each `CallMethodResult` separately. A Good service result only means the Call service request was processed. `getInputArgumentResults()` explains per-argument status. Decode outputs only when the method result permits it, and check them against the signature.
 
@@ -43,7 +44,7 @@ High-level calls set `ReturnDiagnostics=0` and do not request `getInputArgumentD
 
 ## Typed helpers and value types
 
-`UaObjectNode.getMethod(String)` assumes the Object's namespace for the Method BrowseName. Use `getMethod(QualifiedName)` when the Method belongs to a different namespace, as with the fixture's `sqrt(x)` under the namespace-zero ObjectsFolder.
+`UaObjectNode.getMethod(String)` assumes the Object's namespace for the Method BrowseName. Use `getMethod(QualifiedName)` when the Method belongs to a different namespace, such as an application Method under the namespace-zero ObjectsFolder.
 
 Inspect the Method's `getInputArguments()` and `getOutputArguments()` for names, DataTypes, ValueRanks, dimensions, and descriptions. An empty array can also mean the argument property could not be read. It does not prove the Method takes no arguments.
 
@@ -62,7 +63,7 @@ Method wrappers hold client and model references and need no separate shutdown. 
 - [MethodExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/MethodExample.java): Call a Method using its ObjectId and MethodId.
 - [MethodExample2](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/MethodExample2.java): Resolve a UaMethod and inspect its argument metadata.
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
 - [Call service](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 - [UaMethod and result conversion](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/methods/UaMethod.java)

@@ -105,7 +105,7 @@ Common failures:
 
 Many larger client examples in the repository use `ClientExampleRunner`. It starts ExampleServer on all network interfaces and configures demonstration trust. ExampleServer exposes an unsecured anonymous endpoint and fixed example credentials, so run it only on a trusted host or network, or behind a firewall. The first programs use two separate processes so their ownership and shutdown stay visible. See [Examples](Examples) for the learning paths and external requirements.
 
-The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/README.md) contains the complete programs and a test that runs them together.
 
 ## Next steps
 

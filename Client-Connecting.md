@@ -16,6 +16,7 @@ On discovery or selection failure, the factory retries with `/discovery` appende
 
 This helper is for a local tutorial server that intentionally exposes None and anonymous access. It reads a standard namespace-zero Variable, so it needs no application-specific NodeIds. The returned `DataValue` holds a `DateTime`. All types come from the client artifact. `uint` is a static import from `Unsigned`.
 
+<!-- snippet: snippets/ClientSnippets.java#connect -->
 ```java
 static DataValue connectAndRead(String discoveryUrl) throws Exception {
   OpcUaClient client =
@@ -87,7 +88,7 @@ If you supplied executors, listeners, certificate stores, or a shared reverse-co
 
 - [ClientExampleRunner](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ClientExampleRunner.java): Launch the local ExampleServer, construct the client, and own example shutdown.
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
 - [OpcUaClient lifecycle and factory methods](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 - [Configuration builder](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClientConfigBuilder.java)

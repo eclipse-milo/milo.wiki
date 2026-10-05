@@ -56,6 +56,7 @@ The bulk service methods on `OpcUaClient` do not partition arbitrary input lists
 
 This helper caps each Read at the smaller of an application-selected size and a nonzero effective `MaxNodesPerRead`. It keeps bad per-node `DataValue` results in order instead of aborting a partially successful batch, so the caller must inspect each status. An empty input sends no Read for the requested nodes. The limits lookup before the loop can still read the server's OperationLimits on first use after Session activation or a cache reset, and can fail.
 
+<!-- snippet: snippets/ClientSnippets.java#partition -->
 ```java
 static List<DataValue> readInBatches(OpcUaClient client, List<NodeId> nodeIds, int maxBatchSize)
     throws UaException {
@@ -98,7 +99,7 @@ Record partial failures and dropped data. Reconnection does not establish histor
 
 ## Examples and reference
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
 - [Client recovery and operation-limit contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/package-info.java)
 - [EndpointResolver](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/EndpointResolver.java)

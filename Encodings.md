@@ -25,6 +25,7 @@ An `EncodingContext` supplies the `DataTypeManager`, `EncodingManager`, namespac
 
 An `ExtensionObject` records an encoded structure and its encoding or type identity. In this fragment, `context` is `new DefaultEncodingContext()` and `encoding` is one of `OpcUaDefaultBinaryEncoding.getInstance()`, `OpcUaDefaultXmlEncoding.getInstance()`, or `OpcUaDefaultJsonEncoding.getInstance()`:
 
+<!-- snippet: snippets/DataSnippets.java#extension-roundtrip -->
 ```java
 Range original = new Range(0.0, 100.0);
 ExtensionObject encoded = ExtensionObject.encode(context, original, encoding);
@@ -47,6 +48,7 @@ The decoder does not detect the mode. Match it to the encoder for structures wit
 
 With a standard `EncodingContext`, this fragment writes and reads a scalar Int32 DataValue. It belongs inside a method that declares or catches `Exception`, because the encoder's `close()` declares it:
 
+<!-- snippet: snippets/DataSnippets.java#json-value -->
 ```java
 String json;
 try (var encoder = new OpcUaJsonEncoder(context)) {
@@ -74,6 +76,7 @@ A Binary ExtensionObject, including one read over OPC TCP, becomes a JSON envelo
 
 For inline fields, explicitly encode the structure as JSON first. Here `context` is `new DefaultEncodingContext()`, `range` is `new Range(0.0, 100.0)`, and the enclosing method declares `throws Exception`:
 
+<!-- snippet: snippets/DataSnippets.java#json-inline -->
 ```java
 ExtensionObject jsonStructure =
     ExtensionObject.encode(context, range, OpcUaDefaultJsonEncoding.getInstance());
@@ -102,14 +105,14 @@ Keep an explicit format version with persisted JSON. A successful trial decode d
 The two Milo versions use the same Java package names. Convert in **separate processes or isolated class loaders**, with the old and new codecs each matched to their model:
 
 1. In the old process, read the explicit format version and decode the old JSON. Check quality, value types, and shape before exporting.
-2. Write an intermediate format that both versions understand. The fixtures use OPC UA Binary plus a versioned manifest. For application models, record the old process's namespace URI table in index order alongside the intermediate, because Binary NodeIds and encoding IDs carry indexes. Decode JSON and XML ExtensionObject bodies and re-encode them as Binary first. Do not relabel their bytes.
+2. Write an intermediate format that both versions understand. OPC UA Binary plus a versioned manifest works. For application models, record the old process's namespace URI table in index order alongside the intermediate, because Binary NodeIds and encoding IDs carry indexes. Decode JSON and XML ExtensionObject bodies and re-encode them as Binary first. Do not relabel their bytes.
 3. In the 1.2 process, restore the namespace table from the recorded URIs in the same index order, and read the intermediate with the matching codecs. Check the results, then explicitly encode them in the current JSON representation. Decode that JSON again and compare semantic results before replacing stored data.
 
-The paired `JsonMigrationTest` fixtures follow this procedure in separate JVMs, one on released 1.1.7 and one on this 1.2 baseline. Run the old project first, and keep its exchange directory until the new project finishes.
+Run the old process to completion first, and keep its exchange files until the 1.2 process finishes.
 
 The 1.1.7 encoder already collapses a null ByteString into an empty string. The migration preserves the resulting empty bytes but cannot recover the lost null identity. The null Matrix **field** representation also changed: the same Binary bytes decode to Java null in 1.1.7 and to `Matrix.ofNull()` in 1.2.
 
-The fixtures use namespace 0 only. Binary is not a blanket compatibility guarantee. Reject invalid dimensions and count mismatches before export. Separately test application-specific structures, optional fields, unions, empty values, and actual stored records. Keep backups. See [the versioned migration guide](Release-Notes-1.2.0#serialization).
+Binary is not a blanket compatibility guarantee. Reject invalid dimensions and count mismatches before export. Separately test application-specific structures, optional fields, unions, empty values, and actual stored records. Keep backups. See [the versioned migration guide](Release-Notes-1.2.0#serialization).
 
 Custom codecs must replace generic UInt32 writes and reads of an EncodingMask or SwitchField with `encodeEncodingMask`, `decodeEncodingMask`, `encodeSwitchField`, and `decodeSwitchField`. The decoder methods take declared field names, so VERBOSE JSON can associate named optional and union fields correctly. A codec that happens to work in Binary is not necessarily valid in VERBOSE JSON. Use the corresponding struct, enum, and Matrix methods instead of hand-encoding each format's representation.
 
@@ -145,9 +148,7 @@ An unregistered codec raises `Bad_DecodingError` on decode. Handle `UaSerializat
 
 ## Examples and reference
 
-- [Legacy JSON exporter (Milo 1.1.7)](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
-- [Current JSON importer (Milo 1.2.0-SNAPSHOT)](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
-- [Runnable fixture: WikiEncodingGuidesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiEncodingGuidesTest.java)
+- [Sample source: DataSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/DataSnippets.java)
 
 Encoding contracts and implementation:
 

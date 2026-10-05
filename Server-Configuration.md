@@ -56,6 +56,7 @@ This fragment configures a secured username endpoint with a fixed certificate. I
 - `applicationUri`, `certificate`, and `certificateManager` are matching provisioned identities, as described in [Server security](Server-Security).
 - `usernameValidator` is an application-supplied `UsernameIdentityValidator` that checks credentials against your credential store.
 
+<!-- snippet: snippets/ServerSnippets.java#server-config -->
 ```java
 EndpointConfig endpoint =
     EndpointConfig.newBuilder()
@@ -92,7 +93,7 @@ Imports:
 - `UInteger` from `org.eclipse.milo.opcua.stack.core.types.builtin.unsigned`, and static `Unsigned.uint`
 - `java.util.Set`
 
-Discovery advertises `localhost` with the configured port and username token policy. The fixture trusts both application certificates. On this encrypted Basic256Sha256 username-token path, a valid credential establishes the Session and a rejected one fails activation with `Bad_IdentityTokenInvalid`. Other username-token paths can return `Bad_UserAccessDenied`, so inspect the actual activation result.
+Discovery advertises `localhost` with the configured port and username token policy. Once both application certificates are trusted, a valid credential on this encrypted Basic256Sha256 username-token path establishes the Session, and a rejected one fails activation with `Bad_IdentityTokenInvalid`. Other username-token paths can return `Bad_UserAccessDenied`, so inspect the actual activation result.
 
 Reading three Values exceeds the `getMaxNodesPerRead()` limit of 2 and fails with `Bad_TooManyOperations`. Disconnect clients after failed connection attempts as well as successful ones.
 
@@ -102,6 +103,7 @@ Create managed namespaces and register them before startup. In this fragment, `s
 
 The bound-endpoint guard requires an inbound listener. Omit it for a Reverse Connect-only server, which can start with no bound endpoint when at least one target is schedulable. Inspect its targets and connection progress as described in [Reverse Connect](Reverse-Connect#configure-server-targets-and-retries).
 
+<!-- snippet: snippets/ServerSnippets.java#lifecycle -->
 ```java
 server.addLifecycleParticipant(namespace);
 try {
@@ -141,9 +143,8 @@ A server instance is terminal after failure or shutdown. Calling `startup()` aga
 
 ## Examples and reference
 
-- [Endpoint, identity, and limits fixture](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerConfigurationTest.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
-- [Runnable fixture: WikiServerLifecycleTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerLifecycleTest.java)
 
 - [Configuration and limits](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServerConfig.java)
 - [Configuration builder and defaults](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServerConfigBuilder.java)

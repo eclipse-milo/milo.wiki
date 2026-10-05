@@ -28,6 +28,7 @@ This filter limits a scalar Double setpoint to finite values from 0 through 100.
 - `AttributeId`, `UaException`, and `StatusCodes` from `org.eclipse.milo.opcua.stack.core`
 - `DataValue` from `org.eclipse.milo.opcua.stack.core.types.builtin`
 
+<!-- snippet: snippets/ServerSnippets.java#data-filter -->
 ```java
 node.getFilterChain()
     .addLast(
@@ -75,7 +76,7 @@ Keep filters fast and thread-safe. Own driver connections, buffers, timers, and 
 
 ## Examples and reference
 
-- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
 - [Managed read and write implementation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ManagedAddressSpace.java)
 - [Write validation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AttributeWriter.java)

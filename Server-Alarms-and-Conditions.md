@@ -26,6 +26,7 @@ All three return unregistered behavior. Register it with `server.getConditionMan
 
 In this fragment, `context` belongs to the namespace, and `source` is a live `UaObjectNode` in the notifier hierarchy. `alarmId` and `alarmName` are stable application identities. The test source is the Server Object. Import `org.eclipse.milo.opcua.sdk.server.conditions.ExclusiveLimitAlarm`. The enclosing setup uses `UaNodeContext` and `UaObjectNode` from `org.eclipse.milo.opcua.sdk.server.nodes`, and `NodeId` and `QualifiedName` from `org.eclipse.milo.opcua.stack.core.types.builtin`.
 
+<!-- snippet: snippets/ServerSnippets.java#alarm -->
 ```java
 ExclusiveLimitAlarm alarm =
     ExclusiveLimitAlarm.create(
@@ -84,7 +85,7 @@ Calls that already obtained a handler may complete after retirement, so coordina
 
 ## Examples and reference
 
-- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
 - [Condition lifecycle contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/conditions/package-info.java)
 - [Snapshot and branch contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/conditions/Condition.java)

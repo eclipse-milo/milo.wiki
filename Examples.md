@@ -14,7 +14,7 @@ ExampleServer binds every network interface on port 12686. It includes an unsecu
 
 The runner stores example keys and trust material under the JVM temporary directory, in `client/security` and `server/security`. Trust added by the runner persists there across runs. For an isolated run, set the JVM option `-Djava.io.tmpdir=<dir>` to a dedicated directory. Remove that directory only after the process has stopped. Keep production identities elsewhere.
 
-The expected results below come from launching each class from the command line with a resolved classpath and an isolated temporary directory. The source reproduction tools linked below record the exact launch arguments.
+The expected results below come from launching each class from the command line with a resolved classpath and an isolated temporary directory.
 
 Compare the output with the expected results, and check the log for service or operation failures. At this baseline the runner can exit with status zero after logging an error, so exit status alone does not show success. For a port conflict, stop the other example. For an external server, check its advertised address, policy, identity, and trust instead of accepting any certificate.
 
@@ -33,7 +33,7 @@ extensions. Each guide explains results, errors, and ownership in more detail.
 | Receive events | [SubscriptionEventExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionEventExample.java) | [Subscriptions](Client-Subscriptions) |
 | Read and write custom types | [ReadWriteCustomDataTypeNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java) | [Data types](Data-Types) |
 | Reverse Connect | [ReverseConnectExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReverseConnectExample.java) | [Reverse Connect](Reverse-Connect) |
-| GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
+| GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
 | Find aliases | [AliasNamesExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java) | [Alias Names](Alias-Names) |
 
 The first seven entries use the local example server and produce these results:
@@ -65,7 +65,7 @@ following components in order to see how application behavior fits together:
 These are components of the example server, not separate standalone programs. The
 [Server SDK](Server) hub gives the guide's reading order.
 
-The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/README.md) contains the tutorial programs and the compiled sources of the other Wiki samples.
 
 ## External-server examples
 
@@ -80,4 +80,4 @@ These source references assume a particular external address space. They are not
 | Legacy dictionary discovery | A server exposing a legacy DataTypeDictionary and `ns=3;s=Demo.WorkOrder.WorkOrderVariable`. The hard-coded address `opc.tcp://10.211.55.3:48010` comes from the author's environment, so change it. The example selects `SecurityPolicy.None` and prints the decoded structure. See [Data types](Data-Types) for the extra dictionary module and the current DataTypeDefinition approach. |
 | GDS Pull | A configured GDS with certificate management, mutual trust, and an account authorized to register and sign. Set `gds.endpoint`, `gds.username`, and `gds.password` in the JVM launch settings. The defaults target `opc.tcp://localhost:58810/GlobalDiscoveryServer` and use demonstration credentials. The example finds or registers an application and requests a certificate for a throwaway key pair. It polls up to 30 times at two-second intervals (roughly 60 seconds) and prints the issued certificate. It does not install that identity but does replace selected local trust lists under `java.io.tmpdir/client/security/gds/pki`. Approve the GDS certificate in that directory, not the `client/security/pki` path the generic runner logs. Application records and signing requests remain in the GDS. After the run, clean them up there and clean up the local trust directory. See [GDS client](GDS-Client) for workflow ownership. |
 
-This guide checks history, dictionary and encoding, and GDS behavior with local fixtures. Those checks do not show interoperability with a vendor product or a particular GDS deployment. In your deployment, verify the named server version, model, returned statuses, paging, certificate approval, and cleanup. The repository README has the [public demo server details](https://github.com/eclipse-milo/milo#public-demo-server).
+These examples were not run against the products they target. In your deployment, verify the named server version, model, returned statuses, paging, certificate approval, and cleanup. The repository README has the [public demo server details](https://github.com/eclipse-milo/milo#public-demo-server).

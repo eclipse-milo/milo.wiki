@@ -21,6 +21,7 @@ Obtain `NodeInstantiator` from `server.getNodeInstantiator()`. This fragment cre
 - `NodeIds` from `org.eclipse.milo.opcua.stack.core`
 - `LocalizedText` from `org.eclipse.milo.opcua.stack.core.types.builtin`
 
+<!-- snippet: snippets/ServerSnippets.java#instantiate -->
 ```java
 InstantiationRequest<UaObjectNode> request =
     InstantiationRequest.of(UaObjectNode.class, NodeIds.FolderType)
@@ -77,9 +78,9 @@ Replace post-creation identity changes with request identity and parent placemen
 
 ## Examples and reference
 
-- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
-- [Instantiation implementation and contributor notes](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/docs/features/node-instantiation-migration.md)
+- [Instantiation implementation and contributor notes](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/docs/features/node-instantiation-migration.md)
 - [Instantiation contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/instantiation/package-info.java)
 - [Request builder](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/instantiation/InstantiationRequest.java)
 - [Result ownership](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/instantiation/InstantiationResult.java)

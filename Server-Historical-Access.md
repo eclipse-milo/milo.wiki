@@ -60,7 +60,7 @@ At this source baseline, `DefaultAttributeServiceSet` does not forward `HistoryR
 
 Install a custom `AttributeServiceSet` with `server.addServiceSet(path, attributeServiceSet)` after constructing the server and before startup. Normalize the path with `EndpointUtil.getPath(endpoint.getEndpointUrl())`, as the dispatcher does. The call replaces all four attribute services (Read, Write, HistoryRead, and HistoryUpdate) on that path. Inherit their defaults unless you intend to replace them.
 
-Alternatively, override `ServiceSets.createAttributeServiceSet(OpcUaServer)` and pass the factory to `OpcUaServer(config, transportFactory, serviceSets)`. Factories run before standard type initialization and before the Session manager, access-control manager, and two server namespaces exist. Do not create namespaces or use server managers there. Keep the service the factory returns, then supply its provider namespace after server construction and before startup. Registering a namespace early can take index 1, which is reserved for the server's ApplicationUri. The fixture's `RawHistoryService` constructs its namespace, so install that class with `addServiceSet(...)` after server construction.
+Alternatively, override `ServiceSets.createAttributeServiceSet(OpcUaServer)` and pass the factory to `OpcUaServer(config, transportFactory, serviceSets)`. Factories run before standard type initialization and before the Session manager, access-control manager, and two server namespaces exist. Do not create namespaces or use server managers there. Keep the service the factory returns, then supply its provider namespace after server construction and before startup. Registering a namespace early can take index 1, which is reserved for the server's ApplicationUri. The sample's `RawHistoryService` constructs its namespace, so install that class with `addServiceSet(...)` after server construction.
 
 Either way, preserve Session lookup, diagnostics, routing, and applicable service checks. A release request must not silently consume another page.
 
@@ -70,14 +70,15 @@ A provider relying on the advertised history limits must enforce them at the ser
 
 The [client historical-access example](Client-Historical-Access) releases unfinished reads. A server that implements only the namespace hook must not claim to support that workflow.
 
-## A bounded local provider example
+## Handle explicit releases
 
-In the local fixture, `RawHistoryNamespace` serves ordinary reads and `RawHistoryService` handles explicit releases. For other requests the service calls `super.onHistoryRead`, which keeps Session lookup, the `MaxNodesPerRead` and missing-timestamp checks, namespace routing, diagnostics, and counters.
+The example splits a provider in two. `RawHistoryNamespace` holds the provider's continuation points, each owned by one Session and node. `RawHistoryService` handles explicit releases. For other requests it calls `super.onHistoryRead`, which keeps Session lookup, the `MaxNodesPerRead` and missing-timestamp checks, namespace routing, diagnostics, and counters.
 
 The release branch below repeats Session lookup and the empty-request, `MaxNodesPerRead`, and missing-timestamp checks. It validates Session-bound tokens and counts service success or failure. It does not add the history-specific operation limits or reject `Neither` at the service level. The namespace's registry holds only this provider's tokens. An application with several history providers needs an explicit release dispatcher for all their registries.
 
-Install the namespace and service before starting the server. The helper uses `OpcUaServer` from `org.eclipse.milo.opcua.sdk.server` and `EndpointUtil` from `org.eclipse.milo.opcua.stack.core.util`. The nested `RawHistoryService` and `RawHistoryNamespace` implementations, plus startup and teardown, are in the linked fixture.
+Install the namespace and service before starting the server. The helper uses `OpcUaServer` from `org.eclipse.milo.opcua.sdk.server` and `EndpointUtil` from `org.eclipse.milo.opcua.stack.core.util`. The complete `RawHistoryService` and `RawHistoryNamespace` classes are in the linked sample source.
 
+<!-- snippet: snippets/HistorySnippets.java#history-install -->
 ```java
 static RawHistoryService installHistoryProvider(OpcUaServer server) {
   var history = new RawHistoryService(server);
@@ -101,6 +102,7 @@ The override requires these imports:
 - `HistoryReadRequest`, `HistoryReadResponse`, `HistoryReadValueId`, and `HistoryReadResult` from `org.eclipse.milo.opcua.stack.core.types.structured`.
 - `UaException` and `StatusCodes` from `org.eclipse.milo.opcua.stack.core`.
 
+<!-- snippet: snippets/HistorySnippets.java#history-release -->
 ```java
 @Override
 public HistoryReadResponse onHistoryRead(
@@ -142,13 +144,9 @@ public HistoryReadResponse onHistoryRead(
 }
 ```
 
-The namespace accepts one query shape on one known node: an unmodified raw read with no bounds, `TimestampsToReturn.Both`, and two-value pages. Its fixed January 1, 2026 interval holds three values, including a stored `Bad_SensorFailure`. A separate empty interval returns `Good_NoData` with no body. Other query shapes return `Bad_HistoryOperationUnsupported`. The provider ignores DataEncoding and has no history authorization policy or storage backend.
+The sample's `RawHistoryNamespace` only records and releases continuation points. A complete provider also overrides `historyRead` to page its stored values and saves each continuation point it returns. It drops a Session's points when that Session closes, bounds how many points each Session holds, and clears its state during server-owned shutdown.
 
-The namespace's eight-cursor cap is a server-wide test bound shared by all Sessions, not enforcement of the advertised default of 250 per Session. At capacity, the namespace reclaims the requester's oldest available cursor from a prior request. It never reclaims points supplied or created in the current request, or another Session's points. When nothing is reclaimable, a new allocation receives `Bad_NoContinuationPoints`.
-
-The namespace drops a Session's cursors when that Session closes. During server-owned shutdown, it removes its listener and clears remaining state.
-
-Keep this service and namespace split in a real provider, and add tests for every mode and external storage failure your application accepts. The fixture exercises these SDK service paths, not compatibility with an external historian or vendor server. A production provider also needs:
+Keep this service and namespace split in a real provider, and add tests for every mode and external storage failure your application accepts. A local test does not establish compatibility with an external historian. A production provider also needs:
 
 - retention
 - concurrent query and update behavior
@@ -179,7 +177,7 @@ Do not rely on a disconnected client to release its cursors.
 
 ## Examples and reference
 
-- [Runnable history provider and client fixtures](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientHistoryTest.java)
+- [Sample source: HistorySnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/HistorySnippets.java)
 - [ServiceSets installation contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ServiceSets.java)
 - [Asynchronous Session listener contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/SessionListener.java)
 - [History hook defaults](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AddressSpace.java)
