@@ -29,13 +29,15 @@ node.getFilterChain()
               AttributeFilterContext ctx, AttributeId attributeId, Object value)
               throws UaException {
             if (attributeId == AttributeId.Value) {
-              if (!(((DataValue) value).value().value() instanceof Double setpoint)) {
+              DataValue dataValue = (DataValue) value;
+              if (!(dataValue.value().value() instanceof Double setpoint)) {
                 throw new UaException(StatusCodes.Bad_TypeMismatch);
               }
               if (!Double.isFinite(setpoint) || setpoint < 0.0 || setpoint > 100.0) {
                 throw new UaException(StatusCodes.Bad_OutOfRange);
               }
             }
+
             ctx.writeAttribute(attributeId, value);
           }
         });
@@ -59,7 +61,7 @@ Keep filters fast and thread-safe. Own driver connections, buffers, timers, and 
 
 ## Examples and reference
 
-- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
+- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
 
 - [Managed read/write implementation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ManagedAddressSpace.java)
 - [Write validation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AttributeWriter.java)

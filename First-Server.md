@@ -146,7 +146,7 @@ If another process owns port 12686, the server logs `Failed to bind endpoint` at
 - [OpcUaServer](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java) and [ManagedNamespaceWithLifecycle](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ManagedNamespaceWithLifecycle.java)
 - [EndpointConfig](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/EndpointConfig.java) and [UaVariableNode](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/UaVariableNode.java)
 
-The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
+The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
 
 ## Related pages
 

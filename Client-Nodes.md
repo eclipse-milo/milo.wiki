@@ -29,13 +29,19 @@ This helper deliberately stages an Int32 value locally, writes that one attribut
 ```java
 static void synchronizeValue(OpcUaClient client, NodeId nodeId, int value) throws UaException {
   UaVariableNode node = client.getAddressSpace().getVariableNode(nodeId);
+
+  // Stage the value in the local cache, then write it to the server.
   node.setValue(new Variant(value));
-  List<StatusCode> writes = node.synchronize(EnumSet.of(AttributeId.Value));
-  if (writes.size() != 1) throw new IllegalStateException("Missing write result");
-  if (!writes.get(0).isGood()) throw new UaException(writes.get(0));
-  List<DataValue> reads = node.refresh(EnumSet.of(AttributeId.Value));
-  if (reads.size() != 1) throw new IllegalStateException("Missing read result");
-  if (!reads.get(0).statusCode().isGood()) throw new UaException(reads.get(0).statusCode());
+  StatusCode writeStatus = node.synchronize(EnumSet.of(AttributeId.Value)).get(0);
+  if (!writeStatus.isGood()) {
+    throw new UaException(writeStatus);
+  }
+
+  // Read the value back so the cache holds what the server stored.
+  DataValue refreshed = node.refresh(EnumSet.of(AttributeId.Value)).get(0);
+  if (!refreshed.statusCode().isGood()) {
+    throw new UaException(refreshed.statusCode());
+  }
 }
 ```
 
@@ -59,7 +65,7 @@ The client owns its address-space cache. The application owns any retained wrapp
 
 - [ReadNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadNodeExample.java): Read standard model wrappers against the local ExampleServer.
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
 
 - [AddressSpace](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/AddressSpace.java)
 - [UaNode refresh, synchronize, cache lifecycle](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/nodes/UaNode.java)

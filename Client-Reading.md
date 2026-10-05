@@ -15,7 +15,10 @@ This helper requires an Int32 Variable. It rejects Bad and Uncertain results bef
 ```java
 static int readInt32(OpcUaClient client, NodeId nodeId) throws UaException {
   DataValue value = client.readValue(0.0, TimestampsToReturn.Both, nodeId);
-  if (!value.statusCode().isGood()) throw new UaException(value.statusCode());
+  if (!value.statusCode().isGood()) {
+    throw new UaException(value.statusCode());
+  }
+
   Object body = value.value().value();
   if (!(body instanceof Integer integer)) {
     throw new IllegalArgumentException("Expected an Int32, got " + body);
@@ -53,7 +56,7 @@ Reads do not create a subscription or reserve a cursor. The client connection re
 - [ReadExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadExample.java): Read service values from the local ExampleServer.
 - [ReadNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadNodeExample.java): Read typed model wrappers and cached attributes.
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
 
 - [Read service and value helpers](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 - [DataValue](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/builtin/DataValue.java)

@@ -14,55 +14,67 @@ For raw data, choose a deliberate time interval, maximum values per node, and wh
 
 ## Read pages and preserve sample quality
 
-This helper requests unmodified raw data with Both timestamps, two values per node, and no bounding values. It stops at `maxPages`, releasing a remaining continuation point on early exit. The caller supplies an already connected client, a history-enabled NodeId, and explicit start/end times.
+This helper requests unmodified raw data with Both timestamps, two values per node, and no bounding values. It stops at `maxPages`, releasing a remaining continuation point on early exit. `sendHistoryRead` builds and sends the one-node request for both page reads and the release. The caller supplies an already connected client, a history-enabled NodeId, and explicit start/end times.
 
 ```java
 static List<DataValue> readRawHistory(
     OpcUaClient client, NodeId nodeId, DateTime start, DateTime end, int maxPages)
     throws UaException {
-  if (maxPages < 1) throw new IllegalArgumentException("Page limit must be positive");
   var details = new ReadRawModifiedDetails(false, start, end, uint(2), false);
-  ByteString cursor = ByteString.NULL_VALUE;
   List<DataValue> values = new ArrayList<>();
+  ByteString continuationPoint = ByteString.NULL_VALUE;
+
   try {
     for (int page = 0; page < maxPages; page++) {
-      var request = new HistoryReadValueId(nodeId, null, QualifiedName.NULL_VALUE, cursor);
-      HistoryReadResult[] results =
-          client
-              .historyRead(details, TimestampsToReturn.Both, false, List.of(request))
-              .getResults();
-      if (results == null || results.length != 1) {
-        throw new IllegalStateException("Missing history result");
+      HistoryReadResult result =
+          sendHistoryRead(client, details, nodeId, continuationPoint, false);
+      continuationPoint = result.getContinuationPoint();
+
+      if (!result.getStatusCode().isGood()) {
+        throw new UaException(result.getStatusCode());
       }
-      HistoryReadResult result = results[0];
-      cursor = result.getContinuationPoint();
-      if (!result.getStatusCode().isGood()) throw new UaException(result.getStatusCode());
-      ExtensionObject encoded = result.getHistoryData();
-      if (encoded != null && !encoded.isNull()) {
-        Object body = encoded.decode(client.getStaticEncodingContext());
-        if (!(body instanceof HistoryData data)) {
-          throw new IllegalStateException("Expected HistoryData");
+
+      // A Good_NoData result can omit the HistoryData body.
+      ExtensionObject historyData = result.getHistoryData();
+      if (historyData != null && !historyData.isNull()) {
+        var data = (HistoryData) historyData.decode(client.getStaticEncodingContext());
+        if (data.getDataValues() != null) {
+          values.addAll(Arrays.asList(data.getDataValues()));
         }
-        if (data.getDataValues() != null) values.addAll(Arrays.asList(data.getDataValues()));
       }
-      if (cursor == null || cursor.isNullOrEmpty()) break;
+
+      if (continuationPoint == null || continuationPoint.isNullOrEmpty()) {
+        break;
+      }
     }
     return values;
   } finally {
-    if (cursor != null && !cursor.isNullOrEmpty()) {
-      var release = new HistoryReadValueId(nodeId, null, QualifiedName.NULL_VALUE, cursor);
-      HistoryReadResult[] released =
-          client
-              .historyRead(details, TimestampsToReturn.Both, true, List.of(release))
-              .getResults();
-      if (released == null || released.length != 1) {
-        throw new IllegalStateException("Missing release result");
-      }
-      if (!released[0].getStatusCode().isGood()) {
-        throw new UaException(released[0].getStatusCode());
+    // Release the continuation point if the loop stopped before the last page.
+    if (continuationPoint != null && !continuationPoint.isNullOrEmpty()) {
+      HistoryReadResult released =
+          sendHistoryRead(client, details, nodeId, continuationPoint, true);
+      if (!released.getStatusCode().isGood()) {
+        throw new UaException(released.getStatusCode());
       }
     }
   }
+}
+
+static HistoryReadResult sendHistoryRead(
+    OpcUaClient client,
+    ReadRawModifiedDetails details,
+    NodeId nodeId,
+    ByteString continuationPoint,
+    boolean releaseContinuationPoints)
+    throws UaException {
+  var nodeToRead =
+      new HistoryReadValueId(nodeId, null, QualifiedName.NULL_VALUE, continuationPoint);
+
+  HistoryReadResponse response =
+      client.historyRead(
+          details, TimestampsToReturn.Both, releaseContinuationPoints, List.of(nodeToRead));
+
+  return requireNonNull(response.getResults())[0];
 }
 ```
 
@@ -88,7 +100,7 @@ Milo's default server address-space history hooks return `Bad_HistoryOperationUn
 
 - [ProsysHistoryReadExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java): Targets an external Prosys Simulation Server. Its exact run body is tested against a local Milo provider, not a vendor server; endpoint setup and vendor interoperability remain external requirements.
 
-- [Runnable fixture: WikiClientHistoryTest](https://github.com/eclipse-milo/milo/blob/c69af6a9b125fe4b2cad86a3272c307eee4db6cd/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientHistoryTest.java)
+- [Runnable fixture: WikiClientHistoryTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientHistoryTest.java)
 
 - [HistoryRead APIs and request encoding](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 - [HistoryReadDetails and concrete modes](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/structured/HistoryReadDetails.java)

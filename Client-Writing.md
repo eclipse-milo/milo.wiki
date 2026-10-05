@@ -14,14 +14,17 @@ Use `DataValue.valueOnly(...)` for a normal value write. Supplying status or tim
 
 ## Write and check every result
 
-This helper writes one Int32 value, checks the result count, and accepts only Good operation status. Its caller supplies an existing connected client and the target NodeId.
+This helper writes one Int32 value and accepts only Good operation status. Its caller supplies an existing connected client and the target NodeId.
 
 ```java
 static void writeInt32(OpcUaClient client, NodeId nodeId, int value) throws UaException {
-  List<StatusCode> results =
-      client.writeValues(List.of(nodeId), List.of(DataValue.valueOnly(new Variant(value))));
-  if (results.size() != 1) throw new IllegalStateException("Missing write result");
-  if (!results.get(0).isGood()) throw new UaException(results.get(0));
+  DataValue dataValue = DataValue.valueOnly(new Variant(value));
+  List<StatusCode> results = client.writeValues(List.of(nodeId), List.of(dataValue));
+
+  StatusCode status = results.get(0);
+  if (!status.isGood()) {
+    throw new UaException(status);
+  }
 }
 ```
 
@@ -50,7 +53,7 @@ Writes allocate no long-lived server resource. The caller retains the client and
 - [WriteExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/WriteExample.java): Write scalar values and inspect their statuses.
 - [ReadWriteCustomDataTypeNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java): Read and write application structures with typed model nodes.
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
 
 - [Write APIs](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 - [Variable remote writes and cached values](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/nodes/UaVariableNode.java)

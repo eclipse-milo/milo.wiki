@@ -94,7 +94,7 @@ If Maven cannot resolve a snapshot, check repository reachability and whether sn
 
 Many larger repository client examples use `ClientExampleRunner`, which starts ExampleServer on all network interfaces and configures demonstration trust. It exposes an unsecured anonymous endpoint and fixed example credentials; run it only on a trusted host or network, or behind a firewall. The first programs use two explicit processes so their ownership and shutdown are visible. See [Examples](Examples) for the learning paths and external requirements.
 
-The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
+The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
 
 ## Next steps
 

@@ -31,7 +31,7 @@ extensions. Each guide explains results, errors, and ownership in more detail.
 | Receive events | [SubscriptionEventExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionEventExample.java) | [Subscriptions](Client-Subscriptions) |
 | Read and write custom types | [ReadWriteCustomDataTypeNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java) | [Data types](Data-Types) |
 | Reverse Connect | [ReverseConnectExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReverseConnectExample.java) | [Reverse Connect](Reverse-Connect) |
-| GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
+| GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
 | Find aliases | [AliasNamesExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java) | [Alias Names](Alias-Names) |
 
 The first seven entries use the local example server. Read prints start time, running state, and current time. Browse lists the server's address space. Write reports ten successful Int32 writes. The value subscription receives current-time notifications, the Method example prints `sqrt(16)=4.0`, the event subscription receives event fields, and the custom-type example decodes a structure before and after a write. Compare these results with the operation status checks in the topic guides. Several examples hard-code namespace index 2 for ExampleServer; applications must resolve their server's namespace URI instead.
@@ -53,7 +53,7 @@ following components in order to see how application behavior fits together:
 These are components of the example server, not separate standalone programs. The
 [Server SDK](Server) hub gives the guide's reading order.
 
-The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
+The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
 
 ## External-server examples
 

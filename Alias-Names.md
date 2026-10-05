@@ -40,30 +40,25 @@ Use `AliasFor` or a subtype as the target reference type. `Bad_InvalidArgument` 
 ```java
 static List<AliasNameDataType> findAliases(OpcUaClient client, String pattern)
     throws UaException {
-  var request =
-      new CallMethodRequest(
-          NodeIds.Aliases,
-          NodeIds.Aliases_FindAlias,
-          new Variant[] {new Variant(pattern), new Variant(NodeId.NULL_VALUE)});
-  CallMethodResult[] results = client.call(List.of(request)).getResults();
-  if (results == null || results.length != 1)
-    throw new IllegalStateException("Missing method result");
-  CallMethodResult result = results[0];
-  if (!result.getStatusCode().isGood()) throw new UaException(result.getStatusCode());
-  Variant[] outputs = result.getOutputArguments();
-  if (outputs == null || outputs.length != 1)
-    throw new IllegalStateException("Missing aliases output");
-  List<AliasNameDataType> aliases = new ArrayList<>();
-  if (outputs[0].value() == null) return aliases;
-  if (!(outputs[0].value() instanceof ExtensionObject[] encoded)) {
-    throw new IllegalStateException("Expected encoded AliasNameDataType array");
+  // A null reference type filter matches aliases of any reference type.
+  Variant[] inputs = {new Variant(pattern), new Variant(NodeId.NULL_VALUE)};
+  var request = new CallMethodRequest(NodeIds.Aliases, NodeIds.Aliases_FindAlias, inputs);
+
+  CallResponse response = client.call(List.of(request));
+  CallMethodResult result = requireNonNull(response.getResults())[0];
+  if (!result.getStatusCode().isGood()) {
+    throw new UaException(result.getStatusCode());
   }
-  for (ExtensionObject entry : encoded) {
-    Object decoded = entry.decode(client.getStaticEncodingContext());
-    if (!(decoded instanceof AliasNameDataType alias)) {
-      throw new IllegalStateException("Expected AliasNameDataType");
+
+  // The only output is an array of encoded AliasNameDataType structures.
+  Variant[] outputs = requireNonNull(result.getOutputArguments());
+  ExtensionObject[] encoded = (ExtensionObject[]) outputs[0].value();
+
+  List<AliasNameDataType> aliases = new ArrayList<>();
+  if (encoded != null) {
+    for (ExtensionObject entry : encoded) {
+      aliases.add((AliasNameDataType) entry.decode(client.getStaticEncodingContext()));
     }
-    aliases.add(alias);
   }
   return aliases;
 }
@@ -97,7 +92,7 @@ Manager startup rolls back its work on failure. Shutdown unbinds its handlers an
 
 - [AliasNamesExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java): runs against ExampleServer, whose AliasManager creates a MiloDemo category under TagVariables and enables FindAliasVerbose. The local original-main smoke observes both lookup forms and reads the first resolved target.
 
-- [Runnable fixture: WikiFeatureAliasesTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/test/aliases/WikiFeatureAliasesTest.java)
+- [Runnable fixture: WikiFeatureAliasesTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/test/aliases/WikiFeatureAliasesTest.java)
 
 - [AliasManager lifecycle and mutation contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/aliases/AliasManager.java)
 - [Category configuration](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/aliases/AliasCategoryConfig.java)

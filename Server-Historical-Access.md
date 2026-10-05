@@ -75,7 +75,7 @@ static RawHistoryService installHistoryProvider(OpcUaServer server) {
 }
 ```
 
-The override below runs inside `RawHistoryService`, which extends `DefaultAttributeServiceSet` and owns `server` and `namespace` fields. It also declares a test-only `volatile int releaseCount` field. Its increment is not atomic; remove that counter from a production service or use atomic updates for concurrent accounting. The namespace's synchronized `release` checks both node identity and Session ownership before removing a cursor. Unknown, cross-Session, and already released tokens return `Bad_ContinuationPointInvalid` without consuming another Session's cursor.
+The override below runs inside `RawHistoryService`, which extends `DefaultAttributeServiceSet` and owns `server` and `namespace` fields. The namespace's synchronized `release` checks both node identity and Session ownership before removing a cursor. Unknown, cross-Session, and already released tokens return `Bad_ContinuationPointInvalid` without consuming another Session's cursor.
 
 The override requires these imports:
 
@@ -92,28 +92,33 @@ public HistoryReadResponse onHistoryRead(
   if (!request.getReleaseContinuationPoints()) {
     return super.onHistoryRead(context, request);
   }
+
   Session session = server.getSessionManager().getSession(context, request.getRequestHeader());
   try {
     HistoryReadValueId[] nodes = request.getNodesToRead();
-    if (nodes == null || nodes.length == 0) throw new UaException(StatusCodes.Bad_NothingToDo);
-    if (nodes.length > server.getConfig().getLimits().getMaxNodesPerRead().longValue()) {
+    if (nodes == null || nodes.length == 0) {
+      throw new UaException(StatusCodes.Bad_NothingToDo);
+    }
+    long maxNodesPerRead = server.getConfig().getLimits().getMaxNodesPerRead().longValue();
+    if (nodes.length > maxNodesPerRead) {
       throw new UaException(StatusCodes.Bad_TooManyOperations);
     }
     if (request.getTimestampsToReturn() == null) {
       throw new UaException(StatusCodes.Bad_TimestampsToReturnInvalid);
     }
-    var diagnostics = new DiagnosticsContext<HistoryReadValueId>();
+
     HistoryReadResult[] results = new HistoryReadResult[nodes.length];
     for (int i = 0; i < nodes.length; i++) {
       results[i] = namespace.release(session, nodes[i]);
-      if (results[i].getStatusCode().isGood()) releaseCount++;
     }
+
+    var diagnostics = new DiagnosticsContext<HistoryReadValueId>();
     return new HistoryReadResponse(
         createResponseHeader(request), results, diagnostics.getDiagnosticInfos(nodes));
-  } catch (UaException failure) {
+  } catch (UaException e) {
     session.getSessionDiagnostics().getHistoryReadCount().incrementErrorCount();
     session.getSessionDiagnostics().getTotalRequestCount().incrementErrorCount();
-    throw failure;
+    throw e;
   } finally {
     session.getSessionDiagnostics().getHistoryReadCount().incrementTotalCount();
     session.getSessionDiagnostics().getTotalRequestCount().incrementTotalCount();
@@ -137,7 +142,7 @@ Own database pools, statement/cursor lifetimes, backing-resource maintenance, an
 
 ## Examples and reference
 
-- [Runnable history provider and client fixtures](https://github.com/eclipse-milo/milo/blob/c69af6a9b125fe4b2cad86a3272c307eee4db6cd/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientHistoryTest.java)
+- [Runnable history provider and client fixtures](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientHistoryTest.java)
 - [ServiceSets installation contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ServiceSets.java)
 - [Asynchronous Session listener contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/SessionListener.java)
 - [History hook defaults](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AddressSpace.java)

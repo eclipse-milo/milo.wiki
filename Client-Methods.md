@@ -19,19 +19,16 @@ This helper expects a square-root Method with one Double input and one Double ou
 ```java
 static double callSquareRoot(OpcUaClient client, NodeId objectId, NodeId methodId, double input)
     throws UaException {
-  CallMethodResult result =
-      requireNonNull(
-          client
-              .call(
-                  List.of(
-                      new CallMethodRequest(
-                          objectId, methodId, new Variant[] {new Variant(input)})))
-              .getResults())[0];
-  if (!result.getStatusCode().isGood()) throw new UaException(result.getStatusCode());
-  Variant[] outputs = result.getOutputArguments();
-  if (outputs == null || outputs.length != 1 || !(outputs[0].value() instanceof Double)) {
-    throw new IllegalStateException("Expected one Double output");
+  Variant[] inputs = {new Variant(input)};
+  var request = new CallMethodRequest(objectId, methodId, inputs);
+
+  CallResponse response = client.call(List.of(request));
+  CallMethodResult result = requireNonNull(response.getResults())[0];
+  if (!result.getStatusCode().isGood()) {
+    throw new UaException(result.getStatusCode());
   }
+
+  Variant[] outputs = requireNonNull(result.getOutputArguments());
   return (Double) outputs[0].value();
 }
 ```
@@ -57,7 +54,7 @@ Method wrappers hold client/model references and need no separate shutdown. The 
 - [MethodExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/MethodExample.java): Call a Method using its ObjectId and MethodId.
 - [MethodExample2](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/MethodExample2.java): Resolve a UaMethod and inspect its argument metadata.
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
 
 - [Call service](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 - [UaMethod and result conversion](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/methods/UaMethod.java)

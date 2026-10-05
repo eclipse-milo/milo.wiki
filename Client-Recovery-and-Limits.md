@@ -35,19 +35,26 @@ The bulk service methods on `OpcUaClient` do not partition arbitrary input lists
 This helper bounds a Read by both an application-selected cap and a nonzero effective `MaxNodesPerRead`. It retains bad per-node `DataValue` results in order rather than aborting a partially successful batch. Its caller must inspect their status. An empty input sends no Read for the requested nodes. The preceding limits lookup can still read the server's OperationLimits on first use after Session activation or a cache reset, and that lookup can fail.
 
 ```java
-static List<DataValue> readInBatches(
-    OpcUaClient client, List<NodeId> nodeIds, int applicationBatchSize) throws UaException {
-  if (applicationBatchSize < 1) throw new IllegalArgumentException("Batch size must be positive");
-  long limit = client.getOperationLimits().maxNodesPerRead().map(UInteger::longValue).orElse(0L);
-  int size = limit > 0 ? (int) Math.min(limit, applicationBatchSize) : applicationBatchSize;
+static List<DataValue> readInBatches(OpcUaClient client, List<NodeId> nodeIds, int maxBatchSize)
+    throws UaException {
+  if (maxBatchSize < 1) {
+    throw new IllegalArgumentException("maxBatchSize must be positive");
+  }
+
+  // A server limit of 0 means the server advertises no limit.
+  long serverLimit =
+      client.getOperationLimits().maxNodesPerRead().map(UInteger::longValue).orElse(0L);
+
+  int batchSize = maxBatchSize;
+  if (serverLimit > 0 && serverLimit < batchSize) {
+    batchSize = (int) serverLimit;
+  }
+
   List<DataValue> values = new ArrayList<>();
-  for (int start = 0; start < nodeIds.size(); ) {
-    int end = start + Math.min(size, nodeIds.size() - start);
-    List<DataValue> batch =
-        client.readValues(0.0, TimestampsToReturn.Both, nodeIds.subList(start, end));
-    if (batch.size() != end - start) throw new IllegalStateException("Missing read results");
-    values.addAll(batch);
-    start = end;
+  for (int start = 0; start < nodeIds.size(); start += batchSize) {
+    int end = Math.min(start + batchSize, nodeIds.size());
+    List<NodeId> batch = nodeIds.subList(start, end);
+    values.addAll(client.readValues(0.0, TimestampsToReturn.Both, batch));
   }
   return values;
 }
@@ -63,7 +70,7 @@ A failed initial `connect()` or `connectAsync()` still starts background recover
 
 ## Examples and reference
 
-- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
+- [Runnable fixture: WikiClientGuideTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientGuideTest.java)
 
 - [Client recovery and operation-limit contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/package-info.java)
 - [EndpointResolver](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/EndpointResolver.java)

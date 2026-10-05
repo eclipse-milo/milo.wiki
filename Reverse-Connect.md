@@ -32,33 +32,40 @@ static DataValue reverseRead(OpcUaServer server, OpcUaClientConfig config) throw
           .addBindAddress(new InetSocketAddress("127.0.0.1", 0))
           .build()) {
     manager.startup();
-    InetSocketAddress bound =
+
+    // The listener binds an ephemeral port. The server needs its URL to connect.
+    var listenerAddress =
         (InetSocketAddress) manager.snapshot().listeners().get(0).boundAddress();
+    String listenerUrl = "opc.tcp://127.0.0.1:" + listenerAddress.getPort();
+
     String endpointUrl = config.getEndpoint().getEndpointUrl();
     String serverUri = config.getEndpoint().getServer().getApplicationUri();
-    OpcUaClient reverse =
+    OpcUaClient client =
         OpcUaClient.createReverseConnect(
             config,
             manager,
             ReverseConnectSelector.byServerUriAndEndpointUrl(serverUri, endpointUrl));
+
     ReverseConnectTargetHandle target =
         server.addReverseConnectTarget(
             ReverseConnectTarget.builder()
-                .setClientListenerUrl("opc.tcp://127.0.0.1:" + bound.getPort())
+                .setClientListenerUrl(listenerUrl)
                 .setEndpointUrl(endpointUrl)
                 .setRegistrationPeriod(uint(1_000))
                 .setConnectTimeout(uint(5_000))
                 .build());
+
     try {
-      reverse.connectAsync().get(10, TimeUnit.SECONDS);
+      client.connectAsync().get(10, TimeUnit.SECONDS);
       DataValue value =
-          reverse.readValue(
-              0.0, TimestampsToReturn.Both, NodeIds.Server_ServerStatus_CurrentTime);
-      if (!value.statusCode().isGood()) throw new UaException(value.statusCode());
+          client.readValue(0.0, TimestampsToReturn.Both, NodeIds.Server_ServerStatus_CurrentTime);
+      if (!value.statusCode().isGood()) {
+        throw new UaException(value.statusCode());
+      }
       return value;
     } finally {
       try {
-        reverse.disconnectAsync().get(10, TimeUnit.SECONDS);
+        client.disconnectAsync().get(10, TimeUnit.SECONDS);
       } finally {
         target.remove().get(10, TimeUnit.SECONDS);
       }
@@ -104,14 +111,14 @@ Stop accepting new application work, disconnect owned clients, remove server tar
 - [ReverseConnectExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReverseConnectExample.java): discovery-first against the local ExampleServer, with a localhost:48060 listener and None endpoint.
 - [Shared-listener example](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReverseConnectSharedListenerExample.java): two local ExampleServers on 12686/12687 share an acceptor keyed by ServerUri.
 
-- [Runnable fixture: WikiFeatureReverseTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiFeatureReverseTest.java)
+- [Runnable fixture: WikiFeatureReverseTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiFeatureReverseTest.java)
 
 - [ReverseConnectManager listener and candidate lifecycle](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/reverse/ReverseConnectManager.java)
 - [Discovery-first client](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/reverse/DiscoveryFirstReverseConnectClient.java)
 - [Shared acceptor](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/reverse/ReverseConnectAcceptor.java)
 - [Server target configuration](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/reverse/ReverseConnectTarget.java)
 - [Server target controls](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/reverse/ReverseConnectTargetHandle.java)
-- [Transport architecture and contributor details](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/docs/features/reverse-connect.md)
+- [Transport architecture and contributor details](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/docs/features/reverse-connect.md)
 
 ## Related pages
 

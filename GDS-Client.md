@@ -23,8 +23,14 @@ static NodeId findOrRegister(OpcUaClient client, ApplicationRecordDataType recor
     throws UaException {
   GdsClient gds = GdsClient.create(client);
   ApplicationRecordDataType[] found = gds.findApplications(record.getApplicationUri());
-  if (found.length > 1) throw new IllegalStateException("Ambiguous application URI");
-  return found.length == 0 ? gds.registerApplication(record) : found[0].getApplicationId();
+
+  if (found.length == 0) {
+    return gds.registerApplication(record);
+  } else if (found.length == 1) {
+    return found[0].getApplicationId();
+  } else {
+    throw new IllegalStateException("Ambiguous application URI");
+  }
 }
 ```
 
@@ -74,19 +80,25 @@ static X509Certificate requestAndInstall(
   NodeId requestType =
       gds.resolveCertificateTypeId(groupId, NodeIds.RsaSha256ApplicationCertificateType);
   NodeId requestId = gds.startSigningRequest(applicationId, groupId, requestType, csr);
+
   GdsClient.FinishRequestResult issued;
   try {
     issued = gds.finishRequest(applicationId, requestId);
-  } catch (UaMethodException pending) {
-    if (pending.getStatusCode().value() != StatusCodes.Bad_NothingToDo) throw pending;
-    // This bounded local example retries once. Production polling needs scheduling/persistence.
+  } catch (UaMethodException e) {
+    if (e.getStatusCode().value() != StatusCodes.Bad_NothingToDo) {
+      throw e;
+    }
+    // Bad_NothingToDo means the request is still pending. This example retries once;
+    // production code persists the RequestId and polls on a schedule.
     issued = gds.finishRequest(applicationId, requestId);
   }
+
   X509Certificate certificate =
       CertificateUtil.decodeCertificate(issued.certificate().bytesOrEmpty());
   GdsClient.verifyIssuedCertificate(certificate, keyPair.getPublic(), applicationUri);
   certificate.checkValidity();
   certificate.verify(issuingCa.getPublicKey());
+
   group.updateCertificate(
       NodeIds.RsaSha256ApplicationCertificateType,
       keyPair,
@@ -130,16 +142,16 @@ The fixtures exercise registration, signing/polling/installation, and trust-list
 
 ## Examples and reference
 
-[GdsPullExample](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) targets an external GDS selected by `gds.endpoint`, `gds.username`, and `gds.password` (defaults `opc.tcp://localhost:58810/GlobalDiscoveryServer`, `appadmin`, and `demo`). It requires enrollment rights and mutual certificate trust. It requests a certificate for a throwaway key pair, verifies and prints the issued certificate without installing it, and applies the pulled trust list to its file-based group. It polls at most 30 times, two seconds apart. The exact `run` body has local FakeGdsNamespace success and rejection tests; the launcher, external defaults, and vendor GDS are not validated.
+[GdsPullExample](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) targets an external GDS selected by `gds.endpoint`, `gds.username`, and `gds.password` (defaults `opc.tcp://localhost:58810/GlobalDiscoveryServer`, `appadmin`, and `demo`). It requires enrollment rights and mutual certificate trust. It requests a certificate for a throwaway key pair, verifies and prints the issued certificate without installing it, and applies the pulled trust list to its file-based group. It polls at most 30 times, two seconds apart. The exact `run` body has local FakeGdsNamespace success and rejection tests; the launcher, external defaults, and vendor GDS are not validated.
 
-- [GDS contributor guide and model regeneration](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/docs/features/gds-client.md)
+- [GDS contributor guide and model regeneration](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/docs/features/gds-client.md)
 
-- [Runnable fixture: WikiFeatureGdsTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/gds/WikiFeatureGdsTest.java)
+- [Runnable fixture: WikiFeatureGdsTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/gds/WikiFeatureGdsTest.java)
 
 - [GdsClient operations and output validation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/GdsClient.java)
 - [TrustListReader](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/TrustListReader.java)
 - [TrustListApplier](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/TrustListApplier.java)
-- [Pull workflow example](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java)
+- [Pull workflow example](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java)
 - [FakeGdsNamespace test implementation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds-testing/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/testing/FakeGdsNamespace.java)
 
 ## Related pages

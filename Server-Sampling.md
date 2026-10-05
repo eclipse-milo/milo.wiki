@@ -54,22 +54,23 @@ static final class BatchGroup extends SamplingGroup {
 
   @Override
   protected @Nullable CompletionStage<@Nullable Void> sample(List<DataItem> items) {
-    List<NodeId> ids =
+    List<NodeId> nodeIds =
         items.stream().map(item -> item.getReadValueId().getNodeId()).distinct().toList();
+
     Map<NodeId, DataValue> values;
     try {
-      values = readBatch.apply(ids);
-    } catch (RuntimeException failure) {
+      values = readBatch.apply(nodeIds);
+    } catch (RuntimeException e) {
       for (DataItem item : items) {
         deliver(item, new DataValue(StatusCodes.Bad_CommunicationError));
       }
       return null;
     }
+
     for (DataItem item : items) {
-      deliver(
-          item,
-          values.getOrDefault(
-              item.getReadValueId().getNodeId(), new DataValue(StatusCodes.Bad_NoData)));
+      NodeId nodeId = item.getReadValueId().getNodeId();
+      DataValue value = values.getOrDefault(nodeId, new DataValue(StatusCodes.Bad_NoData));
+      deliver(item, value);
     }
     return null;
   }
@@ -115,11 +116,11 @@ Sampling manager lifecycle is one-shot. Before releasing a device, stop new work
 
 ## Examples and reference
 
-- [Device batching fixture](https://github.com/eclipse-milo/milo/blob/f4a3cc8647635a8c6d894fcf87bca22224ad9777/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerBatchingTest.java)
+- [Device batching fixture](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerBatchingTest.java)
 
-- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
+- [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
 
-- [Sampling framework source guide](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/docs/features/sampling.md)
+- [Sampling framework source guide](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/docs/features/sampling.md)
 - [Device namespace](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)
 - [Device group](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java)
 - [Sampling lifecycle and contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/sampling/package-info.java)

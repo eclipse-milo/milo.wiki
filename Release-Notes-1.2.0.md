@@ -12,7 +12,7 @@ not an announcement that 1.2.0 has been released.
 Recompile applications and extensions against one consistent Milo version. 1.2.0 includes
 source and binary compatibility breaks.
 
-The [1.1.7 migration fixture](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/MigrationExamplesTest.java) and [1.2 migration fixture](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/MigrationExamplesTest.java) execute the before/after fragments against their labeled versions.
+The [1.1.7 migration fixture](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/MigrationExamplesTest.java) and [1.2 migration fixture](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/MigrationExamplesTest.java) execute the before/after fragments against their labeled versions.
 
 ## New features
 
@@ -437,8 +437,8 @@ combinations on Java 17, including a separate 1.1.7 JVM with `--add-opens`. They
 exercise network CRL retrieval. Applications already using the flag retain this behavior;
 `REVOCATION` becomes a no-op and the JVM opening is no longer needed.
 
-- [Revocation comparison fixture (1.1.7)](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/RevocationMigrationTest.java)
-- [Revocation comparison fixture (1.2.0-SNAPSHOT)](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/RevocationMigrationTest.java)
+- [Revocation comparison fixture (1.1.7)](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/RevocationMigrationTest.java)
+- [Revocation comparison fixture (1.2.0-SNAPSHOT)](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/RevocationMigrationTest.java)
 
 Check trust-list CRLs against peers you expect to accept. If an applicable CRL is unavailable
 locally, the JDK checker can fetch it from CRL distribution points, delaying validation and the
@@ -773,7 +773,7 @@ JSON now follows the OPC UA 1.05 mapping, with the differences described in [Enc
 
 A 1.1.7 DataValue nests its Variant under `Value`, whereas 1.2 places the type and value beside status/timestamps. The old nested DataValue fails with `Bad_DecodingError`. A bare scalar Int32 Variant can still decode, as the value 42 does in the migration fixture; compatibility depends on its payload. An old JSON-native ExtensionObject envelope can parse before its structure-body decode fails. Legacy Binary/XML envelopes instead fail while 1.2 reads the envelope, with `Bad_DecodingError`, because `UaTypeId` names an encoding rather than the DataType. A bare Variant containing one of those envelopes also fails. For XML, correcting the ID alone is insufficient: the old XML text body must become base64 UTF-8. Keep an explicit format version; trial decoding does not identify it. Milo supplies no automatic stored-data converter. See [the two-process conversion workflow](Encodings#migrating-11-json-and-custom-codecs), including the actual 1.1.7 exports, 1.2 envelope checks, semantic conversion tests, and model-specific limitations.
 
-The [1.1.7 JSON exporter](https://github.com/eclipse-milo/milo/blob/f4a3cc8647635a8c6d894fcf87bca22224ad9777/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java) and [1.2 JSON importer](https://github.com/eclipse-milo/milo/blob/f4a3cc8647635a8c6d894fcf87bca22224ad9777/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java) test that conversion and its failure cases.
+The [1.1.7 JSON exporter](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java) and [1.2 JSON importer](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java) test that conversion and its failure cases.
 
 Null ByteStrings now encode as JSON null instead of empty strings. COMPACT null DataValue array entries now retain their positions instead of being dropped; VERBOSE null ExtensionObject array entries now use null instead of empty objects. Null String and LocalizedText entries already used null. Data lost by the old encoding, such as null versus empty ByteString, cannot be recovered by conversion alone.
 
@@ -928,7 +928,7 @@ already queued values. The `OpcUaServerConfigImpl` canonical constructor adds bo
 
 [aliases-package]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/aliases/package-info.java
 [alias-example]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java
-[gds-example]: https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java
+[gds-example]: https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java
 [certificate-group]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/CertificateGroup.java
 [default-group]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/DefaultCertificateGroup.java
 [client-context]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/ClientApplicationContext.java
