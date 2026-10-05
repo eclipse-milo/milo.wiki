@@ -132,7 +132,7 @@ The fixtures exercise registration, signing/polling/installation, and trust-list
 
 [GdsPullExample](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) targets an external GDS selected by `gds.endpoint`, `gds.username`, and `gds.password` (defaults `opc.tcp://localhost:58810/GlobalDiscoveryServer`, `appadmin`, and `demo`). It requires enrollment rights and mutual certificate trust. It requests a certificate for a throwaway key pair, verifies and prints the issued certificate without installing it, and applies the pulled trust list to its file-based group. It polls at most 30 times, two seconds apart. The exact `run` body has local FakeGdsNamespace success and rejection tests; the launcher, external defaults, and vendor GDS are not validated.
 
-- [GDS contributor guide and model regeneration](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/docs/features/gds-client.md)
+- [GDS contributor guide and model regeneration](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/docs/features/gds-client.md)
 
 - [Runnable fixture: WikiFeatureGdsTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/gds/WikiFeatureGdsTest.java)
 

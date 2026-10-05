@@ -111,7 +111,7 @@ Stop accepting new application work, disconnect owned clients, remove server tar
 - [Shared acceptor](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/reverse/ReverseConnectAcceptor.java)
 - [Server target configuration](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/reverse/ReverseConnectTarget.java)
 - [Server target controls](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/reverse/ReverseConnectTargetHandle.java)
-- [Transport architecture and contributor details](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/docs/features/reverse-connect.md)
+- [Transport architecture and contributor details](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/docs/features/reverse-connect.md)
 
 ## Related pages
 

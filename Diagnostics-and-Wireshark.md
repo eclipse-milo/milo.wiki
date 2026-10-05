@@ -144,14 +144,14 @@ The source `KeyLogExample` prints key-log contents for demonstration. Use the sc
 
 ## Examples and reference
 
-The key-writer Javadoc, repository guide, and demonstration links below point to the corrected instructions in [the unmerged documentation PR](https://github.com/eclipse-milo/milo/pull/2094). They document the tested TShark preferences and port setting. Contributor details about callback placement and writer tests remain in the repository.
+The key-writer Javadoc and demonstration links below point to the corrected instructions in [the unmerged documentation PR](https://github.com/eclipse-milo/milo/pull/2094). They document the tested TShark preferences and port setting. The repository guide keeps contributor details about callback placement, key-log format, threading, and writer tests.
 
 - [Runnable fixture: WikiDiagnosticsTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiDiagnosticsTest.java)
 
 - [Key writer contract](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/WiresharkKeyLogWriter.java)
 - [Security listener contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/SecurityKeysListener.java)
 - [Diagnostics authorization modes](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/SessionSecurityDiagnosticsAccessMode.java)
-- [Source key-log guide and contributor details](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/docs/features/wireshark-key-log.md)
+- [Source key-log guide and contributor details](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/docs/features/wireshark-key-log.md)
 - [Demonstration KeyLogExample](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/KeyLogExample.java)
 
 ## Related pages

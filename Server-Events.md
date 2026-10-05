@@ -65,7 +65,8 @@ Delete temporary ordinary event instances after firing. Unregister application e
 - [Periodic Server-sourced events](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java)
 - [Notifier subtree setup](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java#L112-L131)
 - [Method-generated event example (limitations above)](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/methods/GenerateEventMethod.java)
-- [Instantiation migration](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/docs/features/node-instantiation-migration.md)
+- [Event instantiation contributor notes](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/docs/features/node-instantiation-migration.md#events-eventfactory--eventinstantiator)
+- [EventFactory migration](Release-Notes-1.2.0#legacy-node-factories)
 
 ## Related pages
 

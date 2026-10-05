@@ -137,7 +137,7 @@ An unregistered codec raises `Bad_DecodingError` on decode; an unresolved DataTy
 
 - [Legacy JSON exporter (Milo 1.1.7)](https://github.com/eclipse-milo/milo/blob/f4a3cc8647635a8c6d894fcf87bca22224ad9777/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
 - [Current JSON importer (Milo 1.2.0-SNAPSHOT)](https://github.com/eclipse-milo/milo/blob/f4a3cc8647635a8c6d894fcf87bca22224ad9777/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
-- [Runnable fixture: WikiEncodingGuidesTest](https://github.com/eclipse-milo/milo/blob/c69af6a9b125fe4b2cad86a3272c307eee4db6cd/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiEncodingGuidesTest.java)
+- [Runnable fixture: WikiEncodingGuidesTest](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiEncodingGuidesTest.java)
 
 Encoding contracts and implementation:
 

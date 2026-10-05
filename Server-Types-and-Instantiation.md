@@ -60,13 +60,13 @@ Audit every persisted root and member NodeId before switching. New default deriv
 
 The new engine copies `MinimumSamplingInterval`, `Historizing`, `AccessLevelEx`, `RolePermissions`, `UserRolePermissions`, and `AccessRestrictions` from declarations; the legacy factory left these unset or unrestricted in several paths. An existing declaration can therefore change instance sampling or access behavior after migration. Re-test Reads, Writes, Calls, Browse, and subscriptions for every intended role and channel policy.
 
-Replace post-creation identity changes with request identity and parent placement. Replace optional callbacks with path selection, and post-creation deletion with request-time exclusion. Compare optional Method shape and placeholder realization, not just the root's class. Retain and close the new result instead of guessing which nodes were created. Migrate a test model first and verify client browsing, calls, persisted identifiers, and cleanup; the linked migration mapping records additional behavior changes.
+Replace post-creation identity changes with request identity and parent placement. Replace optional callbacks with path selection, and post-creation deletion with request-time exclusion. Compare optional Method shape and placeholder realization, not just the root's class. Retain and close the new result instead of guessing which nodes were created. Migrate a test model first and verify client browsing, calls, persisted identifiers, and cleanup; the [1.2 migration guide](Release-Notes-1.2.0#legacy-node-factories) records additional behavior changes.
 
 ## Examples and reference
 
 - [Runnable fixture: WikiServerGuidesTest](https://github.com/eclipse-milo/milo/blob/b18c5cf44fa07a691fce724f23948ff6bf3e13ad/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/WikiServerGuidesTest.java)
 
-- [Migration mapping](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/docs/features/node-instantiation-migration.md)
+- [Instantiation implementation and contributor notes](https://github.com/eclipse-milo/milo/blob/0463fb9de0a1bc94a11b524975b687df93cdba25/docs/features/node-instantiation-migration.md)
 - [Instantiation contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/instantiation/package-info.java)
 - [Request builder](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/instantiation/InstantiationRequest.java)
 - [Result ownership](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/instantiation/InstantiationResult.java)
