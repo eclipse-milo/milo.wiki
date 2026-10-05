@@ -1,84 +1,127 @@
 <a id="server-address-space"></a>
 
-Organize application data as nodes and references with stable identities.
-
 > Milo **1.2.0-SNAPSHOT**, Java 17. API baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e).
 
-<a id="planned-coverage"></a>
+[Configuration](Server-Configuration) showed how the server starts and owns the tutorial namespace. This page looks inside that namespace, walks through how the code from [Your first server](First-Server) builds the thermostat, and covers the namespaces, stable identities, node classes, references, and types your own model needs.
 
-## Namespace and lifecycle
+## Nodes, references, and namespaces
 
-Start from [Your first server](First-Server). Extend `ManagedNamespaceWithLifecycle` for a namespace whose nodes live in a `UaNodeManager`. Its constructor registers the namespace URI in the server's namespace table and obtains an index. Startup registers the namespace and its manager with the address space, and shutdown removes them. Add node construction and application resource cleanup through `getLifecycleManager()`.
+An address space is a graph, not a file tree. Each node has a NodeId and a set of attributes, and typed references connect it to other nodes. Clients find your nodes by following references from the standard Objects folder, so storing a node does not by itself give it a useful browse path.
 
-`AddressSpace` handles service operations, and `UaNodeManager` stores managed nodes and references. A managed namespace combines both with a namespace-based filter. A custom address space can serve virtual nodes instead, but must then implement consistent routing, reads, browsing, results, and monitored-item lifecycle. An in-memory node manager does not by itself provide node-management service support.
+Every NodeId belongs to a namespace, and your nodes live in a `ManagedNamespaceWithLifecycle` subclass that owns one namespace URI. The tutorial's `TutorialNamespace` owns `urn:eclipse:milo:wiki` and builds all four thermostat nodes in its constructor, using `getNodeContext()`, `getNodeManager()`, and the helpers `newNodeId(...)` and `newQualifiedName(...)`.
 
-Pass the namespace to `server.addLifecycleParticipant(namespace)` before startup, as shown in [Configuration](Server-Configuration). The inherited sampling manager starts after the namespace's own lifecycle work and stops before it. Shut down device work and callbacks before releasing their state.
+## Build the Thermostat Object
 
-## Stable identities and a Variable
+Thermostat is an Object, which groups the parts of one thing in the model. The tutorial creates it with a `UaObjectNode.UaObjectNodeBuilder`, stores it, and places it under the Objects folder.
 
-Persist the namespace URI and identifier, not the numeric namespace index assigned by one server run. Within a namespace, `newNodeId(...)` and `newQualifiedName(...)` use the current index. Choose identifiers that survive application restarts and model reorganization. Browse names locate nodes in a model but do not replace a stable NodeId.
-
-This fragment runs in a managed namespace. `context` is its `getNodeContext()`, and `nodeManager` is its `getNodeManager()`. `variableId` and `variableName` come from the namespace helpers, `name` is the display string, and `value` is a Java `double`. Imports:
-
-- `UaVariableNode` from `org.eclipse.milo.opcua.sdk.server.nodes`
-- `AccessLevel`, `ValueRanks`, and `Reference` from `org.eclipse.milo.opcua.sdk.core`
-- `NodeIds` from `org.eclipse.milo.opcua.stack.core`
-- `DataValue`, `Variant`, and `LocalizedText` from `org.eclipse.milo.opcua.stack.core.types.builtin`
-
-<!-- snippet: snippets/ServerSnippets.java#variable -->
+<!-- snippet: FirstServer.java#thermostat -->
 ```java
-UaVariableNode variable =
-    UaVariableNode.builder(context)
-        .setNodeId(variableId)
-        .setBrowseName(variableName)
-        .setDisplayName(LocalizedText.english(name))
-        .setDataType(NodeIds.Double)
-        .setTypeDefinition(NodeIds.BaseDataVariableType)
-        .setAccessLevel(AccessLevel.READ_WRITE)
-        .setUserAccessLevel(AccessLevel.READ_WRITE)
-        .setValueRank(ValueRanks.Scalar)
-        .setMinimumSamplingInterval(0.0)
-        .setValue(new DataValue(new Variant(value)))
+UaObjectNode thermostat =
+    new UaObjectNode.UaObjectNodeBuilder(getNodeContext())
+        .setNodeId(newNodeId("Thermostat"))
+        .setBrowseName(newQualifiedName("Thermostat"))
+        .setDisplayName(LocalizedText.english("Thermostat"))
+        .setTypeDefinition(NodeIds.BaseObjectType)
         .build();
-nodeManager.addNode(variable);
-variable.addReference(
+getNodeManager().addNode(thermostat);
+
+thermostat.addReference(
     new Reference(
-        variableId,
+        thermostat.getNodeId(),
         NodeIds.Organizes,
         NodeIds.ObjectsFolder.expanded(),
         Reference.Direction.INVERSE));
 ```
 
-With name `Temperature` and value `21.5`, clients can browse from Objects and read a scalar Double with Good status.
+`newNodeId("Thermostat")` and `newQualifiedName("Thermostat")` combine the string with the namespace index the server assigned to `urn:eclipse:milo:wiki`. The builder turns `setTypeDefinition(...)` into a `HasTypeDefinition` reference, here to `BaseObjectType`. `addNode` makes the node resolvable by NodeId, and the reference makes it reachable.
 
-The inverse `Organizes` reference places the Variable under Objects, and managed browsing gathers the forward counterpart. The builder adds the `HasTypeDefinition` reference to `BaseDataVariableType`. Storing a node does not by itself give it a useful browse path. Explicit event notifier hierarchies need paired references, as described in [Events](Server-Events).
+That reference is an inverse `Organizes` reference from Thermostat to `ObjectsFolder`. `addReference` stores it together with its forward counterpart, and browsing gathers references from every registered node manager, so a client browsing the Objects folder sees Objects Organizes Thermostat.
 
-The example permits client writes for later tutorials. For a read-only device, set both access attributes to `READ_ONLY`. Applications still need an explicit policy for user-dependent access.
+## Add Temperature and Setpoint
+
+Variables hold typed values. The tutorial creates two scalar Double Variables with `UaVariableNode.UaVariableNodeBuilder` and makes each one a component of Thermostat.
+
+<!-- snippet: FirstServer.java#variables -->
+```java
+UaVariableNode temperature =
+    new UaVariableNode.UaVariableNodeBuilder(getNodeContext())
+        .setNodeId(newNodeId("Temperature"))
+        .setBrowseName(newQualifiedName("Temperature"))
+        .setDisplayName(LocalizedText.english("Temperature"))
+        .setDataType(NodeIds.Double)
+        .setTypeDefinition(NodeIds.BaseDataVariableType)
+        .setAccessLevel(AccessLevel.READ_ONLY)
+        .setUserAccessLevel(AccessLevel.READ_ONLY)
+        .setValue(new DataValue(new Variant(21.5)))
+        .build();
+getNodeManager().addNode(temperature);
+thermostat.addComponent(temperature);
+
+UaVariableNode setpoint =
+    new UaVariableNode.UaVariableNodeBuilder(getNodeContext())
+        .setNodeId(newNodeId("Setpoint"))
+        .setBrowseName(newQualifiedName("Setpoint"))
+        .setDisplayName(LocalizedText.english("Setpoint"))
+        .setDataType(NodeIds.Double)
+        .setTypeDefinition(NodeIds.BaseDataVariableType)
+        .setAccessLevel(AccessLevel.READ_WRITE)
+        .setUserAccessLevel(AccessLevel.READ_WRITE)
+        .setValue(new DataValue(new Variant(22.0)))
+        .build();
+getNodeManager().addNode(setpoint);
+thermostat.addComponent(setpoint);
+```
+
+`setDataType(NodeIds.Double)` declares the values each Variable accepts. The builder's default ValueRank is scalar, so the tutorial does not set it. Their access attributes differ. Temperature sets both `AccessLevel` and `UserAccessLevel` to `READ_ONLY`, which is how you expose a read-only device value, while Setpoint allows reads and writes. User-dependent access needs an explicit policy, described in [Access control](Server-Access-Control). `thermostat.addComponent(...)` adds a `HasComponent` reference from Thermostat to the Variable, together with its inverse.
+
+Run the server and browse it with any OPC UA client using anonymous identity and SecurityPolicy None. Browsing Objects finds Thermostat, and browsing Thermostat finds Temperature, Setpoint, and AdjustSetpoint through `HasComponent`. A browse path from Objects through `Organizes` to `Thermostat` and then `HasComponent` to `Setpoint` resolves to the Setpoint node. Reads and writes return the results listed in [Your first server](First-Server#start-and-verify).
+
+<a id="stable-identities-and-a-variable"></a>
+
+## Stable identities
+
+Clients and configuration files keep NodeIds, so choose identities that last. Persist the namespace URI and identifier, not the numeric namespace index assigned by one server run. Within a namespace, `newNodeId(...)` and `newQualifiedName(...)` use the current index, which is why the tutorial passes plain strings such as `"Setpoint"`. Choose identifiers that survive application restarts and model reorganization. Browse names locate nodes within a model, but they do not replace a stable NodeId.
 
 ## Objects, Methods, and types
 
-Use Objects to group components, Variables for typed values, and Methods for operations on an owning Object. In a Call request, the Method must belong to the named Object.
+Objects group components, Variables hold typed values, and Methods are operations on an owning Object. AdjustSetpoint is a Method component of Thermostat. A Call request names both the Object and the Method, and the Method must belong to the named Object. [Methods](Server-Methods) shows how the tutorial builds AdjustSetpoint and its handler.
 
-`Organizes` describes organization, while `HasComponent` and `HasProperty` express model relationships. A type definition points to an ObjectType or VariableType, and `HasSubtype` relates types. A type node does not implement application behavior by itself.
+References say how nodes relate. `Organizes` describes organization, as between the Objects folder and Thermostat, while `HasComponent` and `HasProperty` express model relationships, as between Thermostat and its parts. A type definition points to an ObjectType or VariableType, and `HasSubtype` relates types. Explicit event notifier hierarchies need paired references, as described in [Events](Server-Events).
 
-Use [Types and instantiation](Server-Types-and-Instantiation) when a reusable type supplies children, mandatory or optional members, or Methods. The SDK has no general NodeSet2 importer. Generated standard model classes and XML value decoding do not import an arbitrary companion specification.
+A type node describes structure but does not implement application behavior by itself. The thermostat uses the base types and adds its components by hand. Use [Types and instantiation](Server-Types-and-Instantiation) when a reusable type supplies children, mandatory or optional members, or Methods. The SDK has no general NodeSet2 importer, and generated standard model classes and XML value decoding do not import an arbitrary companion specification.
 
-## Results and ownership
+## Namespace and lifecycle
 
-Reading an unknown node returns `Bad_NodeIdUnknown`. Wrong data types, missing references, and a namespace that never started are separate failures. To diagnose them, inspect operation results and browse the expected parent. Every public NodeId must resolve through the address space that claims it.
+A `ManagedNamespaceWithLifecycle` constructor registers the namespace URI in the server's namespace table and obtains an index. Startup registers the namespace and its node manager with the address space, and shutdown removes them. When you pass the namespace to `server.addLifecycleParticipant(namespace)` before startup, as shown in [Configuration](Server-Configuration#startup-and-shutdown), the server runs both steps for you.
 
-The application owns node lifetime. Remove Method bindings, Condition registrations, and external callbacks before deleting their nodes. `node.delete()` removes the node and its owned relationships according to the node API. It does not dispose of drivers or timers.
+The tutorial builds its nodes in the constructor because they need no other resources. When node construction depends on a device connection or other resources, add that work and its cleanup through `getLifecycleManager()`, so it runs at startup and is undone at shutdown. The inherited sampling manager starts after the namespace's own lifecycle work and stops before it. Shut down device work and callbacks before releasing their state.
 
-For a model created by `NodeInstantiator`, keep its result and call `deleteCreated()` to remove exactly the recorded additions. Unregistering a namespace makes its nodes inaccessible. Application storage and device resources still need their own cleanup.
+A managed namespace combines an `AddressSpace`, which handles service operations, with a `UaNodeManager`, which stores managed nodes and references, and a namespace-based filter routes operations for its namespace to it. It serves only nodes that exist in its node manager. A custom address space can serve virtual nodes instead, but it must then implement consistent routing, reads, browsing, results, and monitored-item lifecycle. An in-memory node manager does not by itself provide node-management service support.
+
+<a id="results-and-ownership"></a>
+
+## When things go wrong
+
+Reading an unknown node returns `Bad_NodeIdUnknown`. Wrong data types, missing references, and a namespace that never started are separate failures, so inspect operation results and browse the expected parent to tell them apart. A node that reads by NodeId but is missing from browse results usually lacks a reference from its parent. Every public NodeId must resolve through the address space that claims it.
+
+## Node lifetime and cleanup
+
+The application owns node lifetime. Remove Method bindings, Condition registrations, and external callbacks before deleting their nodes. `node.delete()` removes the node and its owned relationships according to the node API, but it does not dispose of drivers or timers.
+
+For a model created by `NodeInstantiator`, keep its result and call `deleteCreated()` to remove exactly the recorded additions. Unregistering a namespace makes its nodes inaccessible, while application storage and device resources still need their own cleanup.
 
 ## Examples and reference
 
-- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
+- [Sample source: FirstServer](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/FirstServer.java)
 
 - [Managed namespace lifecycle](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ManagedNamespaceWithLifecycle.java)
 - [AddressSpace service contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AddressSpace.java)
 - [Example namespace](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java)
 
-## Related pages
+<a id="related-pages"></a>
 
-[Server SDK](Server) · [Data access](Server-Data-Access) · [Types and instantiation](Server-Types-and-Instantiation)
+## Next steps
+
+The thermostat's nodes exist, but Setpoint accepts any Double a client writes. To validate writes and serve values with the right quality and timestamps, continue with [Data access](Server-Data-Access).
+
+Related: [Server SDK](Server) · [Types and instantiation](Server-Types-and-Instantiation) · [OPC UA concepts](OPC-UA-Concepts) · [Client browsing](Client-Browsing)

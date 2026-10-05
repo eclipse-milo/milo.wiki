@@ -2,13 +2,19 @@
 
 > Applies to Milo **1.2.0-SNAPSHOT**. Source baseline [7faaf4f05](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e), 2026-10-04.
 
-This program connects to the [first server](First-Server), reads its Temperature Variable, and disconnects. Complete [Getting started](Getting-Started) first and leave FirstServer running. It uses anonymous identity and security policy None on the loopback tutorial endpoint. For a secured deployment, see [Client security](Client-Security).
+This program connects to the thermostat server from [Your first server](First-Server), reads its Temperature Variable, checks the result, and disconnects. Complete [Getting started](Getting-Started) first and leave FirstServer running. The client uses anonymous identity and security policy None to match the loopback tutorial endpoint. For a secured deployment, see [Client security](Client-Security).
 
-<a id="planned-coverage"></a>
+## What the client reads
 
-## Complete client
+On the server, Temperature is a component of the Thermostat Object, but the client does not need that structure to read it. A NodeId identifies a Node directly, wherever it sits in the hierarchy, so the program builds Temperature's NodeId from the namespace URI `urn:eclipse:milo:wiki` and the String identifier `Temperature` and reads it. Following references from Objects to Thermostat and its components is the job of [Browsing](Client-Browsing).
 
-Save this as `src/main/java/org/eclipse/milo/examples/wiki/FirstClient.java`:
+The one part of the NodeId the client cannot know in advance is the namespace index. The server assigns it, so the program asks the connected server for its namespace table and looks the index up by URI.
+
+<a id="complete-client"></a>
+
+## The complete program
+
+Save this program as `src/main/java/org/eclipse/milo/examples/wiki/FirstClient.java`.
 
 <!-- snippet: FirstClient.java -->
 ```java
@@ -82,29 +88,35 @@ public final class FirstClient {
 }
 ```
 
-## Run and expected result
+<a id="run-and-expected-result"></a>
 
-After compiling with the command in [Getting started](Getting-Started), run this from the application directory in a second terminal:
+## Run it
+
+After compiling with the command in [Getting started](Getting-Started), run this from the application directory in a second terminal.
 
 ```sh
 java -cp "target/classes:$(cat target/classpath.txt)" org.eclipse.milo.examples.wiki.FirstClient
 ```
 
-The application prints `Temperature: 21.5` and exits. Logging messages may also appear. The value is a constant set by FirstServer, not a sensor reading. If FirstServer uses a different port, pass its complete endpoint URL as this program's first argument.
+The application prints `Temperature: 21.5` and exits. Logging messages may also appear. The value is a constant that FirstServer sets, not a sensor reading. If FirstServer uses a different port, pass its complete endpoint URL as this program's first argument.
 
-## How the read works
+<a id="how-the-read-works"></a>
 
-`OpcUaClient.create()` first discovers endpoints. The selector requires None mode, None policy, and the exact tutorial endpoint URL. The next two callbacks configure the TCP transport and the client. This example keeps transport defaults and explicitly selects anonymous user identity.
+## How the program works
 
-`connect()` blocks until connection succeeds or fails. The client then resolves the namespace URI to the server's current index. An absent URI is a configuration error, not a reason to substitute index 0. `readValue()` requests both timestamps and returns a `DataValue`. The code checks for a Good status before inspecting the Variant, then requires a Java `Double` for the declared OPC UA Double.
+`OpcUaClient.create()` first discovers the server's endpoints and passes them to the selector, which requires message security mode None, security policy None, and the exact tutorial endpoint URL. The next two callbacks configure the TCP transport and the client. This example keeps the transport defaults and explicitly selects anonymous user identity.
 
-The `finally` block disconnects even if connect, the namespace lookup, the Read, or a payload check fails. The try block starts before `connect()` because Milo keeps trying to recover a failed connection until you disconnect. Discovery runs inside `create()`, before the try block, so a discovery failure leaves no client to disconnect.
+`connect()` blocks until the connection succeeds or fails. The client then resolves the namespace URI to the server's current index. An absent URI is a configuration error, so the program fails instead of substituting index 0, which is the standard OPC UA namespace and holds different Nodes. `readValue()` requests both timestamps and returns a `DataValue`. The code checks for a Good status before it inspects the Variant, then requires a Java `Double` for the OPC UA Double that Temperature declares.
 
-The standalone entry point releases process-wide shared resources after `readTemperature()` returns or fails, even after a discovery failure. Do not release them from a component while another Milo client or server still uses them.
+The `finally` block disconnects even if connecting, the namespace lookup, the Read, or a payload check fails. The try block starts before `connect()` because Milo keeps trying to recover a failed connection until you disconnect. Discovery runs inside `create()`, before the try block, so a discovery failure leaves no client to disconnect.
 
-## Failures and next operations
+The standalone entry point releases process-wide shared resources after `readTemperature()` returns or fails, even after a discovery failure. Release them only when no other Milo client or server in the process still uses them.
 
-Common failures:
+The example uses blocking calls to keep the sequence readable. In an application, keep blocking operations off event-loop threads and latency-sensitive callbacks. [Connecting](Client-Connecting) shows the asynchronous lifecycle.
+
+<a id="failures-and-next-operations"></a>
+
+## When things go wrong
 
 | Result | Cause and action |
 | --- | --- |
@@ -114,20 +126,23 @@ Common failures:
 | `IllegalStateException: Read failed` with a non-Good status | The sample is unusable. An unknown NodeId returns `Bad_NodeIdUnknown`. An unavailable source can return `Bad_OutOfService`. |
 | `IllegalStateException: Expected a Double` | The value has a different Java type from the tutorial's OPC UA Double. Inspect the target model. |
 
-
-The example uses blocking calls to keep the sequence readable. Keep blocking operations off event-loop threads and latency-sensitive callbacks. [Connecting](Client-Connecting) shows the asynchronous lifecycle. [Reading](Client-Reading) covers batch results and timestamps, and [Recovery and limits](Client-Recovery-and-Limits) covers reconnect and request sizing.
+[Reading](Client-Reading) covers batch results and timestamps, and [Recovery and limits](Client-Recovery-and-Limits) covers reconnects and request sizing.
 
 ## Examples and reference
 
-Use [Browsing](Client-Browsing) to discover more Nodes, then [Writing](Client-Writing), [Subscriptions](Client-Subscriptions), and [Methods](Client-Methods). The broader [example learning path](Examples) also sets up demonstration trust for secured examples. Its server binds all interfaces, so follow its network-isolation guidance.
+The broader [example learning path](Examples) runs larger client programs and sets up demonstration trust for secured examples. Its server binds all interfaces, so follow its network-isolation guidance.
 
 - [ReadExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadExample.java)
 - [ClientExampleRunner](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ClientExampleRunner.java)
 - [Client examples README](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/README.md)
 - [OpcUaClient](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java) and [AnonymousProvider](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/identity/AnonymousProvider.java)
 
-The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/README.md) contains the complete programs and a test that runs them together.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/README.md) contains the complete program.
 
-## Related pages
+<a id="related-pages"></a>
 
-[Getting started](Getting-Started) · [First server](First-Server) · [Connecting](Client-Connecting) · [Reading](Client-Reading)
+## Next steps
+
+You can now connect to a server and read a value. Continue with the [Client SDK](Client) overview. The client guide takes the same thermostat through browsing, writing, subscriptions, and Method calls. To build servers instead, start at the [Server SDK](Server) overview.
+
+Related: [Getting started](Getting-Started) · [Your first server](First-Server) · [Connecting](Client-Connecting) · [Reading](Client-Reading) · [Browsing](Client-Browsing) · [Writing](Client-Writing) · [Subscriptions](Client-Subscriptions) · [Methods](Client-Methods)

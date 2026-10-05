@@ -1,14 +1,18 @@
 <a id="diagnostics-and-wireshark"></a>
 
-Diagnose failures at the service, Session, SecureChannel, and network layers without losing the context that connects them.
-
 > Milo **1.2.0-SNAPSHOT**, Java 17. API baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e).
 
-<a id="planned-coverage"></a>
+When [Troubleshooting](Troubleshooting) points you to the boundary that failed but not to the cause, you need evidence from more than one place. This page gathers it from three sources, in the order you usually reach for them, without losing the context that connects them. You start with logs from both peers, then read the server's own diagnostics nodes, then decrypt a packet capture with a key log.
+
+## Match the evidence to the layer
+
+Each source sees a different layer. Service results and exception causes show what the application asked for and what came back. Logs show each peer's view of the SecureChannel and Session, including causes that the wire hides, such as the certificate problem behind a `Bad_SecurityChecksFailed`. Server diagnostics show the server's counters and its current Sessions and subscriptions. A packet capture shows what actually crossed the network, but secured traffic stays encrypted unless one peer exports its channel keys.
+
+Start with the narrowest source that covers the failing layer, and widen only when it runs out. Keep the identifiers that tie the sources together, namely request timing, channel and Session identifiers, and the exact request, so a log line from either peer, a diagnostics entry, and a captured packet can be matched to the same event.
 
 ## Collect evidence and select logs
 
-Record the exact Milo and JDK versions, endpoint URL, security policy and mode, application URIs, user-token type, timing, and a small reproduction. Keep exception causes, the whole-service status, and per-operation results. Note whether the failure happens during discovery, channel creation, Session activation, a service call, sampling, or recovery. A successful TCP connection does not prove a Session exists.
+Start from the facts listed under [Collect evidence](Troubleshooting#collecting-evidence), and add the application URIs, the timing, and the stage that failed, whether discovery, channel creation, Session activation, a service call, sampling, or recovery. A successful TCP connection does not prove that a Session exists.
 
 Milo logs through SLF4J, so the application's logging implementation and configuration decide what is recorded. Start with DEBUG for the narrow affected component, and restore ordinary levels after the capture.
 
@@ -23,40 +27,51 @@ Milo logs through SLF4J, so the application's logging implementation and configu
 | `org.eclipse.milo.opcua.stack.core.util.validation.CertificateValidationUtil` | Certificate path construction and suppressed-check warnings. |
 | `org.eclipse.milo.opcua.stack.core.channel.WiresharkKeyLogWriter` | Key-file I/O failures. |
 
-Correlate the two peers by request timing and by channel and Session identifiers. High-volume transport logging can change timing and contain application data. Collect the smallest useful interval. Before sharing, redact user identities, credentials, payloads, and private environment details. Never paste key-log contents into an issue or an ordinary application log.
+High-volume transport logging can change timing and contain application data, so collect the smallest useful interval. Before sharing, redact user identities, credentials, payloads, and private environment details. Never paste key-log contents into an issue or an ordinary application log.
 
-## Server and Session diagnostics
+<a id="server-and-session-diagnostics"></a>
 
-The standard ServerDiagnostics subtree exposes summary counters plus Session and subscription diagnostics. `Server.ServerDiagnostics.EnabledFlag` starts false and gates the diagnostic values under ServerDiagnostics. While it is false, static diagnostics Variables stay browsable and readable but return `Bad_OutOfService`. Per-Session diagnostic Objects and array entries exist only while the flag is true.
+## Read server diagnostics
+
+The standard ServerDiagnostics subtree exposes summary counters plus Session and subscription diagnostics. `Server.ServerDiagnostics.EnabledFlag` gates the diagnostic values under ServerDiagnostics, and it starts false. While it is false, static diagnostics Variables stay browsable and readable but return `Bad_OutOfService`, and per-Session diagnostic Objects and array entries do not exist.
 
 Enabling the flag creates entries for existing Sessions and Subscriptions, and disabling it removes them. A Write to the flag takes effect before the Write returns, so browse again after changing it. Summary counters keep counting while the flag is false, so enabling it later exposes totals since the server started.
 
-This helper takes the running `OpcUaServer` and a connected `OpcUaClient`. It enables diagnostics through the managed ServerDiagnostics node, reads CurrentSessionCount through the client, and checks the Read status before using the value. The count includes the client doing the Read. Imports are `ServerDiagnosticsTypeNode` from `sdk.server.model.objects`, the built-in `DataValue` and `unsigned.UInteger`, and the usual client and server API classes. The owning application must restore its intended EnabledFlag after collecting evidence.
+The application that owns the server can switch diagnostics on directly, without a Session. This method does that for any running `OpcUaServer`, such as the tutorial thermostat. The owning application must restore its intended EnabledFlag after collecting evidence, for example by calling the method again with `false`.
 
 <!-- snippet: snippets/FeatureSnippets.java#diagnostics-enable -->
 ```java
-static UInteger enableAndReadSessionCount(OpcUaServer server, OpcUaClient client)
-    throws UaException {
-  var diagnostics =
-      (ServerDiagnosticsTypeNode)
-          server
-              .getAddressSpaceManager()
-              .getManagedNode(NodeIds.Server_ServerDiagnostics)
-              .orElseThrow();
-  diagnostics.setEnabledFlag(true);
-  DataValue count =
-      client.readValue(
-          0,
-          TimestampsToReturn.Neither,
-          NodeIds.Server_ServerDiagnostics_ServerDiagnosticsSummary_CurrentSessionCount);
-  if (!count.statusCode().isGood()) {
-    throw new UaException(count.statusCode());
+static void setDiagnosticsEnabled(OpcUaServer server, boolean enabled) {
+  AddressSpaceManager addressSpace = server.getAddressSpaceManager();
+  UaNode node = addressSpace.getManagedNode(NodeIds.Server_ServerDiagnostics).orElseThrow();
+  var diagnostics = (ServerDiagnosticsTypeNode) node;
+
+  diagnostics.setEnabledFlag(enabled);
+}
+```
+
+`ServerDiagnosticsTypeNode` comes from `org.eclipse.milo.opcua.sdk.server.model.objects`. The server-side setter bypasses client authorization, so keep it on a control path that only the owning application or its administrators can reach.
+
+A client then reads the values over an ordinary Session. This method reads CurrentSessionCount and checks the Read status before using the value. Reading the summary needs no diagnostic role, so a client connected to the tutorial endpoint `opc.tcp://127.0.0.1:12686/wiki`, as in [Your first client](First-Client), can call it.
+
+<!-- snippet: snippets/FeatureSnippets.java#diagnostics-read -->
+```java
+static UInteger readSessionCount(OpcUaClient client) throws UaException {
+  NodeId countId = NodeIds.Server_ServerDiagnostics_ServerDiagnosticsSummary_CurrentSessionCount;
+  DataValue count = client.readValue(0, TimestampsToReturn.Neither, countId);
+
+  StatusCode status = count.statusCode();
+  if (!status.isGood()) {
+    throw new UaException(status);
   }
+
   return (UInteger) count.value().value();
 }
 ```
 
-The server-side setter bypasses client authorization. A remote Write to EnabledFlag requires a RoleMapper that grants ConfigureAdmin or SecurityAdmin, or an equivalent configured node permission. In the default RESTRICTED mode, Session security diagnostics require SecurityAdmin and a SignAndEncrypt channel. Configure identities through [server role mapping](Server-Access-Control#identity-roles-and-effective-attributes).
+With diagnostics enabled, the tutorial server returns 1 when this is the only client, because the count includes the client doing the Read. With diagnostics disabled, the method throws a `UaException` carrying `Bad_OutOfService`.
+
+Changing the flag remotely and reading Session security diagnostics both need authorization. A remote Write to EnabledFlag requires a RoleMapper that grants ConfigureAdmin or SecurityAdmin, or an equivalent configured node permission. In the default RESTRICTED mode, Session security diagnostics require SecurityAdmin and a SignAndEncrypt channel. Configure identities through [server role mapping](Server-Access-Control#identity-roles-and-effective-attributes). These results tell you which requirement a read or write missed.
 
 | Result | Meaning and action |
 | --- | --- |
@@ -66,20 +81,26 @@ The server-side setter bypasses client authorization. A remote Write to EnabledF
 
 `OpcUaServerConfigBuilder.setSessionSecurityDiagnosticsAccessMode(LEGACY)` lets every Session read security diagnostics and toggle EnabledFlag, subject to AccessRestrictions. That exposes other Sessions' user identities and client certificates, so prefer RESTRICTED mode with an authorized diagnostic identity.
 
-`SamplingIntervalDiagnosticsArray` is removed at startup and is not available. The [server diagnostics contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/objects/package-info.java) describe the role and lifecycle rules above. To see trends across restarts, persist selected metrics externally.
+`SamplingIntervalDiagnosticsArray` is removed at startup and is not available. The [server diagnostics contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/objects/package-info.java) describe the role and lifecycle rules above. Diagnostics values start over with each server instance, so persist selected metrics externally if you need trends across restarts.
 
-## Opt in to a key log
+## Decrypt a capture with a key log
 
-A packet capture usually shows transport framing, but secured service payloads stay encrypted. `WiresharkKeyLogWriter` exports symmetric channel keys in Wireshark's OPC UA key-log format. Key export is off unless a `SecurityKeysListener` is configured. A None-policy channel does not derive these keys.
+A packet capture usually shows transport framing, but secured service payloads stay encrypted. To read them, one peer exports the symmetric keys of its SecureChannel, and Wireshark uses them to decrypt. `WiresharkKeyLogWriter` writes those keys in Wireshark's OPC UA key-log format. Key export is off unless a `SecurityKeysListener` is configured. A None-policy channel derives no such keys and needs none, because its traffic is not encrypted. A capture of the tutorial endpoint is readable as it is.
 
-This helper selects a Basic256Sha256 endpoint with SignAndEncrypt and reads CurrentTime with key logging. Provide:
+The procedure has three parts. You attach a writer to the client or server, capture the secured operation while the writer is open, and then decode the capture with the matching key file. Afterwards, handle the files as described in [Handle capture resources](#handle-capture-resources), because together the key file and the capture expose everything the capture covers.
+
+<a id="opt-in-to-a-key-log"></a>
+
+### Attach a key-log writer
+
+The tutorial server has no secured endpoint, so this step needs a server with a Basic256Sha256 SignAndEncrypt endpoint that trusts the client's application certificate. This helper selects that endpoint and reads the server's CurrentTime with key logging. Provide these inputs.
 
 - a fresh, private `keyLogPath` whose parent directory exists
 - a reachable discovery URL
 - the application key pair and certificate chain
 - a configured server certificate validator, as in [Client security](Client-Security)
 
-The writer does not set file permissions. On POSIX systems, create an owner-only directory or pre-create an owner-only file. Otherwise the process umask controls the file mode, which may allow other users to read it. `Path`, `TimeUnit`, and the Java security types come from the JDK. The linked sample source has all Milo imports.
+The writer does not set file permissions. On POSIX systems, create an owner-only directory or pre-create an owner-only file. Otherwise the process umask controls the file mode, which may allow other users to read it. `Path`, `TimeUnit`, `Function`, the collection types, and the Java security types come from the JDK. The linked sample source has all Milo imports.
 
 <!-- snippet: snippets/FeatureSnippets.java#key-log -->
 ```java
@@ -90,18 +111,19 @@ static DataValue readWithKeyLog(
     X509Certificate[] certificateChain,
     CertificateValidator validator)
     throws Exception {
+  Function<List<EndpointDescription>, Optional<EndpointDescription>> selectEncrypted =
+      endpoints ->
+          endpoints.stream()
+              .filter(
+                  e -> SecurityPolicy.Basic256Sha256.getUri().equals(e.getSecurityPolicyUri()))
+              .filter(e -> e.getSecurityMode() == MessageSecurityMode.SignAndEncrypt)
+              .findFirst();
+
   try (var writer = new WiresharkKeyLogWriter(keyLogPath)) {
     OpcUaClient client =
         OpcUaClient.create(
             discoveryUrl,
-            endpoints ->
-                endpoints.stream()
-                    .filter(
-                        e ->
-                            SecurityPolicy.Basic256Sha256.getUri()
-                                .equals(e.getSecurityPolicyUri()))
-                    .filter(e -> e.getSecurityMode() == MessageSecurityMode.SignAndEncrypt)
-                    .findFirst(),
+            selectEncrypted,
             transport -> {},
             config ->
                 config
@@ -119,19 +141,21 @@ static DataValue readWithKeyLog(
 }
 ```
 
-The helper awaits the client disconnect before the outer resource scope closes the writer. On a server, likewise stop channel activity and await shutdown before closing its key writer.
+The order of the two scopes matters. The helper awaits the client disconnect before the outer resource scope closes the writer, so every key the channel derives reaches the file. On a server, likewise stop channel activity and await shutdown before closing its key writer.
 
-A timeout reports failed cleanup but does not cancel arbitrary in-flight transport work. If disconnect times out, the writer can close while the channel is still open and silently drop later renewal keys. Treat that capture as possibly incomplete. In this simple helper, a cleanup exception can also replace the original exception.
+A timeout reports failed cleanup but does not cancel arbitrary in-flight transport work. If disconnect times out, the writer can close while the channel is still open and silently drop later renewal keys, so treat that capture as possibly incomplete. In this simple helper, a cleanup exception can also replace the original exception.
+
+`OpcUaClient.create` can throw `UaException` during discovery or endpoint selection. It retries discovery at a URL ending in `/discovery`, so the retry's error can hide the original failure. If selection still finds no matching endpoint, the result is `Bad_ConfigurationError`. Connection failures and timeouts propagate from the waits. The writer opens first, so a discovery failure such as `Bad_ConnectionRejected` leaves an empty key file.
+
+### What the writer records
 
 The writer appends to an existing file and flushes each keyset. Prefer one fresh file per capture so channel and token identifiers from unrelated runs do not mix. Handshakes and renewals can add records, so pair the file with its capture and keep the writer open for the entire interval.
 
 A client writer records both directions for its channel. A server writer records both directions for every secured client channel while configured, which can expose traffic beyond the connection under investigation. The writer never writes an application private key, but the exported symmetric keys can reveal captured payloads and credentials.
 
-Listener callbacks run synchronously during channel processing. A slow listener delays the handshake and other channels on the same Netty event-loop thread. A listener that throws fails the channel open or renewal and closes the connection. Custom listeners must be thread-safe, return promptly, contain their own errors, and avoid unbounded I/O. The built-in writer logs I/O failures, so a successful Session alone does not prove the file was written.
+Listener callbacks run synchronously during channel processing. A slow listener delays the handshake and other channels on the same Netty event-loop thread. A listener that throws fails the channel open or renewal and closes the connection. Custom listeners must therefore be thread-safe, return promptly, contain their own errors, and avoid unbounded I/O. The built-in writer logs I/O failures instead of throwing, so a successful Session alone does not prove the file was written.
 
-`OpcUaClient.create` can throw `UaException` during discovery or endpoint selection. It retries discovery at a URL ending in `/discovery`, so the retry's error can hide the original failure. If selection still finds no matching endpoint, the result is `Bad_ConfigurationError`. Connection failures and timeouts propagate from the waits. The writer opens first, so a discovery failure such as `Bad_ConnectionRejected` leaves an empty key file.
-
-## Capture and inspect
+### Capture and inspect
 
 1. Before connecting, start a capture on the interface that carries the traffic. A client and server on one host need a loopback capture. Filter on the configured OPC TCP port to keep the capture focused.
 2. Run the secured operation with the key writer attached. Check the operation's status independently of the capture.
@@ -139,25 +163,27 @@ Listener callbacks run synchronously during channel processing. A slow listener 
 4. Inspect with the matching key file and the correct server port. In TShark 4.4.19, the relevant preferences are `opcua.debug_file` (labeled "OPCUA debug file") and `opcua.tcp.port`. Decode As alone selects the dissector but does not set the port used to tell client keys from server keys.
 5. Confirm the service request, the matching response, and both service and operation statuses. Valid-looking key lines alone do not prove decryption.
 
-The following complete command uses TShark 4.4.19. The `-V` option prints the decoded protocol fields, not only frame summaries. Replace the two file paths under `/capture` and the port with your own.
+This command runs step 4 with TShark 4.4.19 for a server that listens on Milo's default port 12685. The `-V` option prints the decoded protocol fields, not only frame summaries. Replace the two file paths under `/capture` and the port with your own.
 
 ```sh
-tshark -r /capture/opcua.pcap -o opcua.tcp.port:12689 -o opcua.debug_file:/capture/opcua.keys -Y opcua -V
+tshark -r /capture/opcua.pcap -o opcua.tcp.port:12685 -o opcua.debug_file:/capture/opcua.keys -Y opcua -V
 ```
 
-The client issues other Reads during initialization, so match the CurrentTime NodeId (`i=2258`) and the RequestHandle to find this Read. None-policy discovery appears as a separate plaintext stream. OpenSecureChannel frames use asymmetric cryptography, so they stay encrypted even when the symmetric service traffic decrypts.
+The client issues other Reads during initialization, so match the CurrentTime NodeId (`i=2258`) and the RequestHandle to find the helper's Read. None-policy discovery appears as a separate plaintext stream. OpenSecureChannel frames use asymmetric cryptography, so they stay encrypted even when the symmetric service traffic decrypts.
 
-With the key file, the command decodes the CurrentTime ReadRequest and matching ReadResponse. The response has a Good service result and a DateTime DataValue whose omitted StatusCode means Good. Without the key file, the same packets stay encrypted. Neither decode reports malformed OPC UA packets.
+With the key file, the command decodes the CurrentTime ReadRequest and the matching ReadResponse. The response has a Good service result and a DateTime DataValue whose omitted StatusCode means Good. Without the key file, the same packets stay encrypted. Neither decode reports malformed OPC UA packets.
 
-Decryption was tested only with a client-side writer, Basic256Sha256, SignAndEncrypt, and TShark 4.4.19. Server-side writers, renewals, Reverse Connect, and the Wireshark GUI are untested. Milo's support for the enhanced ECC and RSA-DH policies does not mean your Wireshark release can decrypt them. Record the capture-tool version, policy, and decoded result with your evidence.
+At this baseline, the decryption procedure on this page applies to a client-side writer with Basic256Sha256 and SignAndEncrypt, decoded with TShark 4.4.19. Server-side writers, renewals, Reverse Connect, and the Wireshark GUI are outside its scope. Milo's support for the enhanced ECC and RSA-DH policies does not mean your Wireshark release can decrypt them. Record the capture-tool version, policy, and decoded result with your evidence.
 
-If requests decode but responses appear as ServiceId 0 or malformed packets, check the server-port preference first. Then check:
+### If the capture does not decrypt
+
+If requests decode but responses appear as ServiceId 0 or malformed packets, check the server-port preference first. Then check these causes.
 
 - whether the capture is complete, since packet loss and truncated snap lengths can prevent reassembly
 - whether the key file contains the channel's current token
 - whether a reconnect or renewal happened after the writer closed
 
-Distinguish a decoder or dissector limitation from a Milo service failure.
+Before you report a Milo service failure, make sure the problem is not a decoder or dissector limitation. The operation status you checked in step 2 tells you what Milo returned, independently of what the capture shows.
 
 ## Handle capture resources
 
@@ -165,22 +191,26 @@ Restrict the capture, key log, and decoded output to the people performing the d
 
 Do not commit keys, captures, or decoded output to source control, copy them into support logs, or upload them as ordinary issue attachments. Remove them when the investigation's retention requirement is met.
 
-The configuration is immutable and has no API to remove the listener. To stop key export, close the writer, which silently drops future keysets, or rebuild the client or server without the listener. Neither action revokes copies already made.
+The client and server configuration is immutable and has no API to remove the listener. To stop key export, close the writer, which silently drops future keysets, or rebuild the client or server without the listener. Neither action revokes copies already made.
 
 The source `KeyLogExample` prints key-log contents to the console as a demonstration. To capture without printing keys, use the scoped helper above.
 
 ## Examples and reference
 
-The key-writer Javadoc and demonstration links below point to the corrected instructions in [an unmerged documentation PR](https://github.com/eclipse-milo/milo/pull/2094). Those instructions document the tested TShark preferences and port setting. The repository guide covers callback placement, key-log format, threading, and writer tests for contributors.
+The key-writer Javadoc and demonstration links below point to the corrected instructions in [an unmerged documentation PR](https://github.com/eclipse-milo/milo/pull/2094). Those instructions document the TShark preferences and port setting used above. The repository guide covers callback placement, key-log format, threading, and writer tests for contributors.
 
-- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
+- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
 
-- [Key writer contract](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/WiresharkKeyLogWriter.java)
+- [Key writer contract](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/WiresharkKeyLogWriter.java)
 - [Security listener contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/SecurityKeysListener.java)
 - [Diagnostics authorization modes](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/SessionSecurityDiagnosticsAccessMode.java)
-- [Source key-log guide and contributor details](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/docs/features/wireshark-key-log.md)
-- [Demonstration KeyLogExample](https://github.com/eclipse-milo/milo/blob/7f132adc125f120e0761dcccf564aa29afa19d71/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/KeyLogExample.java)
+- [Source key-log guide and contributor details](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/docs/features/wireshark-key-log.md)
+- [Demonstration KeyLogExample](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/KeyLogExample.java)
 
-## Related pages
+<a id="related-pages"></a>
 
-[Troubleshooting](Troubleshooting) · [Reference](Reference) · [Client security](Client-Security) · [Server access control](Server-Access-Control)
+## Next steps
+
+You can now collect logs, read the server's diagnostics, and decrypt a capture of a secured exchange. To compare a failing application with a known-good program, continue with [Examples](Examples), which runs the source client examples against a shared example server and lists their expected results.
+
+Related: [Troubleshooting](Troubleshooting) · [Deployment](Deployment) · [Client security](Client-Security) · [Server access control](Server-Access-Control) · [Reference](Reference)

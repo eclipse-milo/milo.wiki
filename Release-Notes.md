@@ -2,8 +2,7 @@
 
 <a id="release-notes"></a>
 
-Upgrade guides for Milo releases. Each guide covers the significant new features in a release and
-the changes that may require you to update your code.
+This page lists the upgrade guides for Milo releases. Each guide covers the significant new features in a release and the changes that may require you to update your code, so read it before you move an application to that version.
 
 - [1.2.0 preview](Release-Notes-1.2.0): features and migration from 1.1.7 to 1.2.0-SNAPSHOT. Version 1.2.0 has not been released.
 
