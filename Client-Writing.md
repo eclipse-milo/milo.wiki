@@ -42,7 +42,7 @@ Use `DataValue.valueOnly(...)` for a normal value write, as `writeSetpoint` does
 
 ## Write several values
 
-`writeValues(nodeIds, values)` takes two lists in corresponding order and returns results in that order. Milo pairs the lists by position without checking their sizes, so it drops extra entries in `values` without an error and throws `IndexOutOfBoundsException` when `values` is shorter. This method guards against both, sends the batch, and returns the writes that failed with their statuses:
+`writeValues(nodeIds, values)` takes two lists in corresponding order and returns results in that order. Milo pairs the lists by position without checking their sizes, so it drops extra entries in `values` without an error and throws `IndexOutOfBoundsException` when `values` is shorter. This method guards against both, and also rejects a NodeId that appears twice because it reports failures by NodeId. It then sends the batch and returns the writes that failed with their statuses:
 
 <!-- snippet: snippets/ClientSnippets.java#write-batch -->
 ```java
@@ -50,6 +50,9 @@ static Map<NodeId, StatusCode> writeBatch(
     OpcUaClient client, List<NodeId> nodeIds, List<DataValue> values) throws UaException {
   if (nodeIds.size() != values.size()) {
     throw new IllegalArgumentException("Each NodeId needs exactly one value");
+  }
+  if (new HashSet<>(nodeIds).size() != nodeIds.size()) {
+    throw new IllegalArgumentException("Each NodeId may appear only once");
   }
 
   List<StatusCode> results = client.writeValues(nodeIds, values);
@@ -102,7 +105,7 @@ Writes allocate no long-lived server resource, so there is nothing to release af
 - [WriteExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/WriteExample.java): Write scalar values and inspect their statuses.
 - [ReadWriteCustomDataTypeNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java): Read and write application structures with typed model nodes.
 
-- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
 - [Write APIs](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 - [Variable remote writes and cached values](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/nodes/UaVariableNode.java)

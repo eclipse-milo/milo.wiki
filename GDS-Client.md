@@ -113,7 +113,7 @@ Run it from your scheduler with an overall deadline and bounded polling, and res
 
 The GDS is trusted to sign, but your application still checks what it receives before using it. `GdsClient.verifyIssuedCertificate` rejects a public-key mismatch with `Bad_CertificateInvalid` and an ApplicationUri mismatch with `Bad_CertificateUriInvalid`. Also validate the chain to the designated GDS CA, and check certificate validity and intended key usage.
 
-When a poll returns a chain, this method checks the issued certificate, verifies that each certificate is signed by the next one and that the last is signed by a CA the application already trusts, and then installs the whole chain with the caller's key pair in an application-owned group. Installing the issuers the GDS returned lets peers that need an intermediate CA build the path.
+When a poll returns a chain, this method checks the issued certificate, verifies that each certificate is signed by the next one and that the chain ends at, or is signed by, a CA the application already trusts, and then installs the whole chain with the caller's key pair in an application-owned group. Installing the issuers the GDS returned lets peers that need an intermediate CA build the path.
 
 <!-- snippet: snippets/FeatureSnippets.java#gds-install -->
 ```java
@@ -133,9 +133,11 @@ static void installIssuedChain(
     chain.get(i).verify(chain.get(i + 1).getPublicKey());
   }
 
-  // The last certificate must be signed by a CA the application already trusts.
+  // The chain must end at, or be signed by, a CA the application already trusts.
   X509Certificate last = chain.get(chain.size() - 1);
-  last.verify(trustedCa.getPublicKey());
+  if (!last.equals(trustedCa)) {
+    last.verify(trustedCa.getPublicKey());
+  }
 
   X509Certificate[] certificates = chain.toArray(X509Certificate[]::new);
   group.updateCertificate(NodeIds.RsaSha256ApplicationCertificateType, keyPair, certificates);
@@ -218,16 +220,16 @@ When applying a trust list, a malformed certificate fails with `Bad_CertificateI
 
 ## Examples and reference
 
-[GdsPullExample](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) targets an external GDS selected by `gds.endpoint`, `gds.username`, and `gds.password`. Their defaults are `opc.tcp://localhost:58810/GlobalDiscoveryServer`, `appadmin`, and `demo`. The example requires enrollment rights and mutual certificate trust. It requests a certificate for a throwaway key pair, polling at most 30 times, two seconds apart. It verifies and prints the issued certificate without installing it, then applies the pulled trust list to its file-based group.
+[GdsPullExample](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) targets an external GDS selected by `gds.endpoint`, `gds.username`, and `gds.password`. Their defaults are `opc.tcp://localhost:58810/GlobalDiscoveryServer`, `appadmin`, and `demo`. The example requires enrollment rights and mutual certificate trust. It requests a certificate for a throwaway key pair, polling at most 30 times, two seconds apart. It verifies and prints the issued certificate without installing it, then applies the pulled trust list to its file-based group.
 
-- [GDS contributor guide and model regeneration](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/docs/features/gds-client.md)
+- [GDS contributor guide and model regeneration](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/docs/features/gds-client.md)
 
-- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
+- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
 
 - [GdsClient operations and output validation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/GdsClient.java)
 - [TrustListReader](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/TrustListReader.java)
 - [TrustListApplier](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/TrustListApplier.java)
-- [Pull workflow example](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java)
+- [Pull workflow example](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java)
 - [FakeGdsNamespace test implementation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client-gds-testing/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/testing/FakeGdsNamespace.java)
 
 <a id="related-pages"></a>

@@ -89,22 +89,27 @@ private static final class AdjustSetpointHandler extends AbstractMethodInvocatio
   @Override
   protected Variant[] invoke(InvocationContext context, Variant[] inputs) throws UaException {
     double delta = (Double) inputs[0].value();
-    double current = (Double) setpoint.getValue().value().value();
-    double adjusted = current + delta;
 
-    boolean inRange = adjusted >= 0.0 && adjusted <= 100.0;
-    if (!inRange) {
-      throw new UaException(StatusCodes.Bad_OutOfRange);
+    // Writes store Setpoint while holding the node's lock, so holding it here keeps a
+    // concurrent write or call from changing Setpoint between the read and the update.
+    synchronized (setpoint) {
+      double current = (Double) setpoint.getValue().value().value();
+      double adjusted = current + delta;
+
+      boolean inRange = adjusted >= 0.0 && adjusted <= 100.0;
+      if (!inRange) {
+        throw new UaException(StatusCodes.Bad_OutOfRange);
+      }
+
+      setpoint.setValue(new DataValue(new Variant(adjusted)));
+
+      return new Variant[] {new Variant(adjusted)};
     }
-
-    setpoint.setValue(new DataValue(new Variant(adjusted)));
-
-    return new Variant[] {new Variant(adjusted)};
   }
 }
 ```
 
-The two callbacks split the work by kind of failure. `validateInputArgumentValues` runs after the SDK's argument checks and judges each input on its own. Use `InvalidArgumentException` for value constraints. It carries one status per input and optional diagnostic information, and it makes the operation status `Bad_InvalidArgument`, so the client can tell which input failed. The `instanceof` test also rejects a null `Delta`, which passes the SDK's type check because a null value matches any declared type. `invoke` then decides whether the operation itself can run. Throwing `UaException` there makes its status the operation status, with no outputs, and returning output Variants implies Good. The range test is written as `adjusted >= 0.0 && adjusted <= 100.0` so that it also fails for NaN, which Setpoint can hold if a client wrote it before the Data access filter was in place.
+The two callbacks split the work by kind of failure. `validateInputArgumentValues` runs after the SDK's argument checks and judges each input on its own. Use `InvalidArgumentException` for value constraints. It carries one status per input and optional diagnostic information, and it makes the operation status `Bad_InvalidArgument`, so the client can tell which input failed. The `instanceof` test also rejects a null `Delta`, which passes the SDK's type check because a null value matches any declared type. `invoke` then decides whether the operation itself can run. It reads, checks, and stores Setpoint while holding the Setpoint node's lock, the same lock a client write holds when it stores a value, so a concurrent write or call cannot change Setpoint between the read and the update. Throwing `UaException` there makes its status the operation status, with no outputs, and returning output Variants implies Good. The range test is written as `adjusted >= 0.0 && adjusted <= 100.0` so that it also fails for NaN, which Setpoint can hold if a client wrote it before the Data access filter was in place.
 
 `InvocationContext`, the inherited nested type `AbstractMethodInvocationHandler.InvocationContext`, gives the handler the Session, the ObjectId, and the Method node. The imports are in the complete file on [Your first server](First-Server).
 
@@ -155,7 +160,7 @@ Handlers run on server worker threads, and calls from different Sessions, or fro
 
 ## Examples and reference
 
-- [Sample source: FirstServer](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/FirstServer.java)
+- [Sample source: FirstServer](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/FirstServer.java)
 
 - [Handler and binding contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/methods/package-info.java)
 - [Method bindings](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/methods/MethodBindings.java)

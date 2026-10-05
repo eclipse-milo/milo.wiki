@@ -160,7 +160,7 @@ Measure service latency, queue behavior, and resource use under the intended wor
 
 Use [Your first client](First-Client) for finite client work and [Your first server](First-Server) for registered participants, awaited shutdown, and final shared-resource cleanup. [ExampleServer](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleServer.java) shows a broader address space and the per-hostname endpoint loop, but starts its namespaces itself and stops them before server shutdown. Its `main()` neither calls its shutdown method nor releases shared stack resources. Treat the tutorials and the service method above as the lifecycle reference.
 
-- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
 - [OpcUaServer lifecycle](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
 - [Certificate and storage contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/package-info.java)

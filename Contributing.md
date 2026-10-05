@@ -24,7 +24,7 @@ These links use the guide's 1.2 source baseline. When you contribute, follow the
 
 To contribute a runnable example, follow the contribution process above and submit the example and its behavioral checks together in a source pull request. The checks should assert the output and that the example closes the client or server it creates. State the Milo and Java versions it targets.
 
-Java code blocks with a `<!-- snippet: ... -->` marker above them come from the [Wiki examples module](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/README.md), where the Milo build compiles them, so an API change that breaks a sample fails the build. To change one, edit the Java source in the module, then copy it into the Wiki with the module's sync tool as its README describes.
+Java code blocks with a `<!-- snippet: ... -->` marker above them come from the [Wiki examples module](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/README.md), where the Milo build compiles them, so an API change that breaks a sample fails the build. To change one, edit the Java source in the module, then copy it into the Wiki with the module's sync tool as its README describes.
 
 Maintainers editing the Wiki should link each example at an exact source revision, update navigation and related pages, and preserve existing page URLs and heading anchors.
 

@@ -6,7 +6,7 @@ This page indexes the runnable examples in the Milo source repository. Use [Your
 
 ## Tutorial programs and Wiki samples
 
-The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/README.md) contains the two tutorial programs and the compiled sources of the other Wiki code samples.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/README.md) contains the two tutorial programs and the compiled sources of the other Wiki code samples.
 
 ## Run the examples
 
@@ -34,7 +34,7 @@ Start with the first seven examples in order. Reverse Connect, GDS, and Alias Na
 | Receive events | [SubscriptionEventExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionEventExample.java) | [Subscriptions](Client-Subscriptions) |
 | Read and write custom types | [ReadWriteCustomDataTypeNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java) | [Data types](Data-Types) |
 | Reverse Connect | [ReverseConnectExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReverseConnectExample.java) | [Reverse Connect](Reverse-Connect) |
-| GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
+| GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
 | Find aliases | [AliasNamesExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java) | [Alias Names](Alias-Names) |
 
 The first seven entries use the local example server and produce these results.

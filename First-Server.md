@@ -236,17 +236,22 @@ public final class FirstServer {
     @Override
     protected Variant[] invoke(InvocationContext context, Variant[] inputs) throws UaException {
       double delta = (Double) inputs[0].value();
-      double current = (Double) setpoint.getValue().value().value();
-      double adjusted = current + delta;
 
-      boolean inRange = adjusted >= 0.0 && adjusted <= 100.0;
-      if (!inRange) {
-        throw new UaException(StatusCodes.Bad_OutOfRange);
+      // Writes store Setpoint while holding the node's lock, so holding it here keeps a
+      // concurrent write or call from changing Setpoint between the read and the update.
+      synchronized (setpoint) {
+        double current = (Double) setpoint.getValue().value().value();
+        double adjusted = current + delta;
+
+        boolean inRange = adjusted >= 0.0 && adjusted <= 100.0;
+        if (!inRange) {
+          throw new UaException(StatusCodes.Bad_OutOfRange);
+        }
+
+        setpoint.setValue(new DataValue(new Variant(adjusted)));
+
+        return new Variant[] {new Variant(adjusted)};
       }
-
-      setpoint.setValue(new DataValue(new Variant(adjusted)));
-
-      return new Variant[] {new Variant(adjusted)};
     }
   }
 }
@@ -292,7 +297,7 @@ The last step makes AdjustSetpoint a component of Thermostat. A Call request nam
 
 `validateInputArgumentValues()` rejects a Delta that is NaN, infinite, or null. The SDK's type check lets a null value through, so the handler uses `instanceof Double` instead of a cast. For a rejected Delta it throws `InvalidArgumentException` with `Bad_OutOfRange` for that input, so the client receives `Bad_InvalidArgument` for the call and can see which input was wrong.
 
-`invoke()` runs only with a valid Delta. It reads the current setpoint, adds Delta, and checks that the result stays between 0.0 and 100.0. A result outside that range throws `UaException` with `Bad_OutOfRange`, which fails the call and leaves Setpoint unchanged. Otherwise the handler stores the new value with `setValue()` and returns it as the Method's one output. Because the handler changes the Setpoint Node itself, a client subscribed to Setpoint receives the new value just as it would after a Write.
+`invoke()` runs only with a valid Delta. While holding the Setpoint node's lock, which a client write also takes when it stores a value, it reads the current setpoint, adds Delta, and checks that the result stays between 0.0 and 100.0. The lock keeps a concurrent write or call from changing Setpoint in between. A result outside that range throws `UaException` with `Bad_OutOfRange`, which fails the call and leaves Setpoint unchanged. Otherwise the handler stores the new value with `setValue()` and returns it as the Method's one output. Because the handler changes the Setpoint Node itself, a client subscribed to Setpoint receives the new value just as it would after a Write.
 
 <a id="start-and-verify"></a>
 
@@ -348,7 +353,7 @@ The ten-second waits in `main()` do not bound every delay. Startup and shutdown 
 - [EndpointConfig](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/EndpointConfig.java) and [UaVariableNode](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/UaVariableNode.java)
 - [UaObjectNode](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/UaObjectNode.java), [UaMethodNode](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/UaMethodNode.java), and [AbstractMethodInvocationHandler](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/methods/AbstractMethodInvocationHandler.java)
 
-The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/README.md) contains the complete program.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/README.md) contains the complete program.
 
 <a id="related-pages"></a>
 

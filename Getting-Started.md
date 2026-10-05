@@ -119,7 +119,7 @@ The shell launch commands use the POSIX classpath separator `:`. On Windows, use
 
 ## Larger examples
 
-The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/9530339a1043545b78dbe4dbc45e7961f205792f/milo-examples/wiki-examples/README.md) contains the complete tutorial programs. For larger programs, [Examples](Examples) describes the source examples, their learning paths, and the network precautions their shared ExampleServer needs, because it binds all interfaces and exposes an unsecured anonymous endpoint.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/README.md) contains the complete tutorial programs. For larger programs, [Examples](Examples) describes the source examples, their learning paths, and the network precautions their shared ExampleServer needs, because it binds all interfaces and exposes an unsecured anonymous endpoint.
 
 ## Next steps
 
