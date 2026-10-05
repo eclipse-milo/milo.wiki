@@ -33,7 +33,7 @@ extensions. Each guide explains results, errors, and ownership in more detail.
 | Receive events | [SubscriptionEventExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionEventExample.java) | [Subscriptions](Client-Subscriptions) |
 | Read and write custom types | [ReadWriteCustomDataTypeNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java) | [Data types](Data-Types) |
 | Reverse Connect | [ReverseConnectExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReverseConnectExample.java) | [Reverse Connect](Reverse-Connect) |
-| GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
+| GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
 | Find aliases | [AliasNamesExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java) | [Alias Names](Alias-Names) |
 
 The first seven entries use the local example server and produce these results:
@@ -65,7 +65,7 @@ following components in order to see how application behavior fits together:
 These are components of the example server, not separate standalone programs. The
 [Server SDK](Server) hub gives the guide's reading order.
 
-The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
+The [source module and reproduction checks](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/README.md) contain the complete programs, fixtures, and validation tools.
 
 ## External-server examples
 

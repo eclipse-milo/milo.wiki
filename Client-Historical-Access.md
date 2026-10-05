@@ -21,12 +21,16 @@ For raw data, choose the time interval, maximum values per node, and whether you
 
 ## Read pages and preserve sample quality
 
-This helper requests unmodified raw data with Both timestamps, two values per node, and no bounding values. It stops after `maxPages` pages and releases any remaining continuation point when it exits early. `sendHistoryRead` builds and sends the one-node request for both page reads and the release. The caller supplies a connected client, a history-enabled NodeId, and explicit start and end times.
+This helper requests unmodified raw data with Both timestamps, two values per node, and no bounding values. It rejects a nonpositive `maxPages`, stops after that many pages, and releases any remaining continuation point when it exits early. `sendHistoryRead` builds and sends the one-node request for both page reads and the release. The caller supplies a connected client, a history-enabled NodeId, and explicit start and end times.
 
 ```java
 static List<DataValue> readRawHistory(
     OpcUaClient client, NodeId nodeId, DateTime start, DateTime end, int maxPages)
     throws UaException {
+  if (maxPages < 1) {
+    throw new IllegalArgumentException("maxPages must be positive");
+  }
+
   var details = new ReadRawModifiedDetails(false, start, end, uint(2), false);
   List<DataValue> values = new ArrayList<>();
   ByteString continuationPoint = ByteString.NULL_VALUE;
@@ -113,7 +117,7 @@ Milo's default server address-space history hooks return `Bad_HistoryOperationUn
 
 - [ProsysHistoryReadExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java): Targets an external Prosys Simulation Server. Its run body is tested against a local Milo provider, not a vendor server. Endpoint setup and vendor interoperability remain external requirements.
 
-- [Runnable fixture: WikiClientHistoryTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientHistoryTest.java)
+- [Runnable fixture: WikiClientHistoryTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientHistoryTest.java)
 
 - [HistoryRead APIs and request encoding](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 - [HistoryReadDetails and concrete modes](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/structured/HistoryReadDetails.java)

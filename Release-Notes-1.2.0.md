@@ -13,9 +13,9 @@ Recompile applications and extensions against one consistent Milo version. 1.2.0
 source and binary compatibility breaks.
 
 The
-[1.1.7 migration fixture](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/MigrationExamplesTest.java)
+[1.1.7 migration fixture](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/MigrationExamplesTest.java)
 and
-[1.2 migration fixture](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/MigrationExamplesTest.java)
+[1.2 migration fixture](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/MigrationExamplesTest.java)
 execute the before and after fragments against their labeled versions.
 
 ## New features
@@ -479,8 +479,8 @@ same behavior. `REVOCATION` becomes a no-op, and the JVM opening is no longer ne
 fixtures below execute all four flag combinations on Java 17, including a separate 1.1.7 JVM with
 `--add-opens`. They do not exercise network CRL retrieval.
 
-- [Revocation comparison fixture (1.1.7)](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/RevocationMigrationTest.java)
-- [Revocation comparison fixture (1.2.0-SNAPSHOT)](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/RevocationMigrationTest.java)
+- [Revocation comparison fixture (1.1.7)](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/RevocationMigrationTest.java)
+- [Revocation comparison fixture (1.2.0-SNAPSHOT)](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/RevocationMigrationTest.java)
 
 Check trust-list CRLs against peers you expect to accept. If an applicable CRL is unavailable
 locally, the JDK checker can fetch it from CRL distribution points, delaying validation and the
@@ -864,9 +864,9 @@ automatic stored-data converter. See
 its model-specific limitations.
 
 The
-[1.1.7 JSON exporter](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
+[1.1.7 JSON exporter](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
 and
-[1.2 JSON importer](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
+[1.2 JSON importer](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
 test that conversion and its failure cases.
 
 Null ByteStrings now encode as JSON null instead of empty strings. COMPACT null DataValue array
@@ -1106,7 +1106,7 @@ The `OpcUaServerConfigImpl` canonical constructor adds both `reverseConnectTarge
 
 [aliases-package]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/aliases/package-info.java
 [alias-example]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java
-[gds-example]: https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java
+[gds-example]: https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java
 [certificate-group]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/CertificateGroup.java
 [default-group]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/DefaultCertificateGroup.java
 [client-context]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/ClientApplicationContext.java

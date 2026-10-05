@@ -145,9 +145,9 @@ An unregistered codec raises `Bad_DecodingError` on decode. Handle `UaSerializat
 
 ## Examples and reference
 
-- [Legacy JSON exporter (Milo 1.1.7)](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
-- [Current JSON importer (Milo 1.2.0-SNAPSHOT)](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
-- [Runnable fixture: WikiEncodingGuidesTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiEncodingGuidesTest.java)
+- [Legacy JSON exporter (Milo 1.1.7)](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/migration-1.1.7/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
+- [Current JSON importer (Milo 1.2.0-SNAPSHOT)](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/milo-examples/wiki-examples/migration-1.2.0-SNAPSHOT/src/test/java/org/eclipse/milo/examples/migration/JsonMigrationTest.java)
+- [Runnable fixture: WikiEncodingGuidesTest](https://github.com/eclipse-milo/milo/blob/d6b1cede65cbd8adfdbd570a372cc7a77e17c0c3/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiEncodingGuidesTest.java)
 
 Encoding contracts and implementation:
 
