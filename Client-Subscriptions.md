@@ -8,9 +8,9 @@ Use `OpcUaSubscription` and `OpcUaMonitoredItem` for data-change and event deliv
 
 ## Create a subscription and receive data
 
-A Subscription controls publishing cadence, keep-alives, lifetime, priority, and notification limits. A MonitoredItem controls sampling, queueing, filtering, and monitoring mode for one attribute. Sampling and publishing are distinct: sampling produces observations, while publishing delivers queued notifications. Requested intervals and queue sizes can be revised by the server.
+A Subscription controls publishing cadence, keep-alives, lifetime, priority, and notification limits. A MonitoredItem controls sampling, queueing, filtering, and monitoring mode for one attribute. Sampling produces observations. Publishing delivers queued notifications. The server can revise requested intervals and queue sizes.
 
-This bounded example installs its listener before synchronizing the item, waits for one notification, checks its quality, and deletes the Subscription in `finally`. It returns only the first notification, normally the initial value. A server sends the initial value without waiting for a change.
+This example installs its listener before synchronizing the item, waits a bounded time for one notification, checks its status, and deletes the Subscription in `finally`. It returns only the first notification, normally the initial value, which a server sends without waiting for a change.
 
 ```java
 static DataValue firstNotification(OpcUaClient client, NodeId nodeId) throws Exception {
@@ -35,21 +35,23 @@ static DataValue firstNotification(OpcUaClient client, NodeId nodeId) throws Exc
 }
 ```
 
-`create()` allocates the server Subscription. Its async form returns a `CompletionStage`; use asynchronous continuations when a blocking lifecycle call would stall a callback. Inspect `getRevisedPublishingInterval()`, revised lifetime/keep-alive counts, and the item's `getRevisedSamplingInterval()` / `getRevisedQueueSize()` after successful creation. Requesting 100 ms does not guarantee a 100 ms physical device acquisition or delivery deadline.
+`create()` allocates the server Subscription. Its async form returns a `CompletionStage`. Use asynchronous continuations when a blocking lifecycle call would stall a callback. After a successful create, inspect the Subscription's `getRevisedPublishingInterval()` and revised lifetime and keep-alive counts, and the item's `getRevisedSamplingInterval()` and `getRevisedQueueSize()`. Requesting 100 ms does not guarantee a 100 ms physical device acquisition or delivery deadline.
 
 ## Maintain desired MonitoredItems
 
 `addMonitoredItem` and `removeMonitoredItem` change the desired local set. Changes to sampling interval, queue size, discard-oldest behavior, or filter are also local until synchronized. Call `synchronizeMonitoredItems()` to delete removed items, modify changed items, and create new items. The operation can partially succeed.
 
-On `MonitoredItemSynchronizationException`, inspect its create, modify, and delete result lists. Each result identifies the item and separates service result from operation result. Keep successfully created items instead of blindly recreating the whole set. A successful create also does not guarantee Good data forever: a monitored node can later become unreadable or its source can fail. Inspect every delivered `DataValue.statusCode()`.
+On `MonitoredItemSynchronizationException`, inspect its create, modify, and delete result lists. Each result identifies the item and separates the service result from the operation result. Keep successfully created items instead of recreating the whole set.
 
-After changing Subscription parameters, call `modify()`; use `setPublishingMode(...)` to change publishing enablement. Use `setMonitoringMode(...)` for item monitoring modes and inspect its per-item results. Disabling publishing and disabling sampling are different operations.
+A successful create does not guarantee Good data later, because the node can become unreadable or its source can fail. Inspect every delivered `DataValue.statusCode()`.
+
+After changing Subscription parameters, call `modify()`. `setPublishingMode(...)` enables or disables publishing. `setMonitoringMode(...)` changes item monitoring modes and returns per-item results to inspect. Disabling publishing and disabling sampling are different operations.
 
 ## Receive events with a filter
 
-An event item monitors a node's EventNotifier attribute, usually the Server Object or an application notifier, with an `EventFilter`. Its select clauses define the ordered fields; the where clause can restrict matching events. The node must route the relevant event sources and permit the user to receive them.
+An event item monitors a node's EventNotifier attribute with an `EventFilter`. The node is usually the Server Object or an application notifier. The filter's select clauses define the returned fields in order. Its where clause can restrict matching events. The node must route the relevant event sources and permit the user to receive them.
 
-This example selects `EventId` followed by `Message`. The local test server emits events and the fixture checks the two returned types and their order.
+This example selects `EventId` followed by `Message` and returns the first event's fields.
 
 ```java
 static Variant[] firstEvent(OpcUaClient client, NodeId notifierId) throws Exception {
@@ -74,19 +76,25 @@ static Variant[] firstEvent(OpcUaClient client, NodeId notifierId) throws Except
 }
 ```
 
-`Variant[]` positions correspond to select-clause positions, not Java property names. Fields can be null or unavailable for an event type; validate each before casting. Inspect event-filter create/modify diagnostics when a server rejects a clause. EventId is useful for identifying an event but is not a durable replay guarantee. Condition handling also needs the model-specific acknowledgement/refresh protocol; see [Alarms and Conditions](Server-Alarms-and-Conditions).
+`Variant[]` positions match select-clause positions, not Java property names. A field can be null or unavailable for an event type, so validate each before casting. When a server rejects a clause, inspect the event-filter create or modify diagnostics. EventId identifies an event but does not guarantee durable replay. Condition handling also needs the model-specific acknowledgement and refresh protocol. See [Alarms and Conditions](Server-Alarms-and-Conditions).
 
 ## Delivery, recovery, and triggering
 
-Use item listeners for individual streams or a Subscription listener for batched data/events and lifecycle notifications. Item lists and value lists are paired by index. Keep listeners short: blocked delivery can delay subsequent notifications and the Publish pipeline. Dispatch expensive work to bounded application queues and define overflow behavior rather than accumulating data indefinitely.
+Use item listeners for individual streams. Use a Subscription listener for batched data changes, events, and lifecycle notifications. Its item and value lists are paired by index. Keep listeners short, because blocked delivery can delay later notifications and the Publish pipeline. Hand expensive work to bounded application queues with defined overflow behavior.
 
-Monitor `onStatusChanged`, `onNotificationDataLost`, `onWatchdogTimerElapsed`, and `onTransferFailed`. Session recovery attempts to preserve or transfer subscriptions, but unsuccessful transfer resets the local server state. A `Bad_Timeout` StatusChangeNotification also means the server deleted the Subscription; Milo unregisters and resets it. In either case, the application must recreate the Subscription and synchronize its retained desired items. Schedule recovery outside delivery callbacks and serialize it with shutdown/configuration changes. Republish can recover retained notification messages; it cannot guarantee lossless history once the server has discarded them.
+Monitor `onStatusChanged`, `onNotificationDataLost`, `onWatchdogTimerElapsed`, and `onTransferFailed`. Session recovery tries to preserve or transfer subscriptions. A failed transfer resets the Subscription's local server state. A `Bad_Timeout` StatusChangeNotification means the server deleted the Subscription, and Milo unregisters and resets it. In either case, the application must recreate the Subscription and synchronize its retained desired items.
 
-For triggering, create a reporting item and one or more sampling-only items in the same Subscription, synchronize them, then call `client.setTriggering` with their assigned server IDs. Inspect the response's add/remove results. Trigger links cause queued samples from linked items to be reported when the triggering item reports; they are not atomic device snapshots. Reestablish links when server IDs change after recreation.
+Schedule that recovery outside delivery callbacks, and serialize it with shutdown and configuration changes. Republish can recover only messages the server still retains, so it cannot guarantee lossless history.
+
+For triggering, create a reporting item and one or more sampling-only items in the same Subscription and synchronize them. Then call `client.setTriggering` with their server IDs and inspect the add and remove results. When the triggering item reports, linked items report their queued samples, but not as an atomic device snapshot. Reestablish the links when recreation changes the server IDs.
 
 ## Delete and release resources
 
-Removing an item locally does not delete its server MonitoredItem until synchronization. `delete()` blocks and must not run on a transport executor thread. A Good response, or `Bad_SubscriptionIdInvalid`, resets tracked local state. A timeout or connection failure throws and leaves local registration intact; retry after reconnect, or call `reset()` and let the remote lifetime expire. Normal client disconnect closes the Session with `deleteSubscriptions=true`. `reset()` only discards local knowledge and is not a substitute for remote deletion. Delete subscriptions before disconnecting when possible, and stop application consumers/executors you own. If the server is unavailable, record cleanup failure and reconcile on recovery; do not infer immediate remote deletion from local shutdown.
+Removing an item locally does not delete its server MonitoredItem until the next synchronization.
+
+`delete()` blocks and must not run on a transport executor thread. A Good response or `Bad_SubscriptionIdInvalid` resets the tracked local state. A timeout or connection failure throws and leaves the local registration intact. Retry after reconnect, or call `reset()` and let the remote lifetime expire. `reset()` only discards local knowledge and does not replace remote deletion. A normal client disconnect closes the Session with `deleteSubscriptions=true`.
+
+Delete subscriptions before disconnecting when possible, and stop application consumers and executors you own. If the server is unavailable, record the cleanup failure and reconcile on recovery. Local shutdown does not mean immediate remote deletion.
 
 ## Examples and reference
 

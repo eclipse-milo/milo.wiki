@@ -8,11 +8,11 @@ Expose an operation with a typed signature and a result for each invocation.
 
 ## Publish the Method and its signature
 
-Start with a registered managed namespace. Build a `UaMethodNode`, add it to the node manager, and connect it to its owning Object with `HasComponent`. `CallMethodRequest` identifies both the Object and Method; a discoverable Method cannot be called on an unrelated Object.
+Start with a registered managed namespace. Build a `UaMethodNode`, add it to the node manager, and connect it to its owning Object with `HasComponent`. A `CallMethodRequest` identifies both the Object and Method, so a discoverable Method cannot be called on an unrelated Object.
 
-Install a `MethodInvocationHandler` and expose matching `InputArguments`/`OutputArguments` properties with `setInputArguments(...)` and `setOutputArguments(...)`. `AbstractMethodInvocationHandler` checks input count, rank, dimensions, and data type before application value validation. Declaring an output property does not by itself implement an operation.
+Install a `MethodInvocationHandler` and expose matching `InputArguments` and `OutputArguments` properties with `setInputArguments(...)` and `setOutputArguments(...)`. `AbstractMethodInvocationHandler` checks input count, rank, dimensions, and data type before application value validation. Declaring an output property does not by itself implement an operation.
 
-This nested handler accepts one nonnegative finite scalar Double and returns its square root. Required imports are:
+This nested handler accepts one nonnegative, finite, scalar Double and returns its square root. Required imports:
 
 - `org.eclipse.milo.opcua.sdk.core.ValueRanks`
 - `org.eclipse.milo.opcua.sdk.server.methods.AbstractMethodInvocationHandler` and `InvalidArgumentException` from that package
@@ -21,7 +21,7 @@ This nested handler accepts one nonnegative finite scalar Double and returns its
 - `org.eclipse.milo.opcua.stack.core.types.builtin.LocalizedText`, `StatusCode`, and `Variant`
 - `org.eclipse.milo.opcua.stack.core.types.structured.Argument`
 
-`InvocationContext` is the inherited nested type `AbstractMethodInvocationHandler.InvocationContext`. The linked runnable fixture supplies the enclosing namespace and client calls.
+`InvocationContext` is the inherited nested type `AbstractMethodInvocationHandler.InvocationContext`. The linked fixture supplies the enclosing namespace and client calls.
 
 ```java
 static final class SquareRoot extends AbstractMethodInvocationHandler {
@@ -65,23 +65,31 @@ static final class SquareRoot extends AbstractMethodInvocationHandler {
 }
 ```
 
-Construct `SquareRoot` with the Method node, copy its two argument arrays to the node, and call `setInvocationHandler(handler)`. A Call with `81.0` returns Good and `9.0`. `-1.0` returns `Bad_InvalidArgument` for the operation and `Bad_OutOfRange` for its input; a String returns an input `Bad_TypeMismatch`. Missing required arguments are a signature failure, not application execution.
+Construct `SquareRoot` with the Method node, copy its two argument arrays to the node, and call `setInvocationHandler(handler)`. A Call with `81.0` then returns Good and `9.0`. With `-1.0`, it returns `Bad_InvalidArgument` for the operation and `Bad_OutOfRange` for the input. A String returns `Bad_TypeMismatch` for its input. Missing required arguments fail the signature check before application code runs.
 
 ## Outputs, failures, and diagnostics
 
-The ordinary `invoke(...)` callback returns output Variants and implies Good. Override `invokeResult(...)` when you need a complete `CallMethodResult`, for example Uncertain with useful outputs. Bad results must not carry outputs, and result arrays must satisfy the service contract. `AbstractMethodInvocationHandler` maps malformed results to `Bad_InternalError`. A raw `MethodInvocationHandler` must enforce those invariants itself; the service replaces null results/statuses and discards malformed argument diagnostics but does not apply every invariant. `getRequiredInputArgumentCount(...)` supports omitted trailing inputs with the result callback; omitted arguments are absent, while an explicit null keeps its position.
+The ordinary `invoke(...)` callback returns output Variants and implies Good. Override `invokeResult(...)` when you need a complete `CallMethodResult`, for example Uncertain with useful outputs. Bad results must not carry outputs, and result arrays must satisfy the service contract.
 
-`InvalidArgumentException` supplies one status per input and optional diagnostic information. Use it for value constraints so clients can distinguish which input failed. For service calls, the invocation context exposes `DiagnosticsContext`; intern diagnostic strings there and use its indexes in `DiagnosticInfo`. The Call service applies the client's ReturnDiagnostics mask and assembles the response StringTable. Do not assume all diagnostic strings are returned or emit secret input values.
+`AbstractMethodInvocationHandler` maps malformed results to `Bad_InternalError`. A raw `MethodInvocationHandler` must enforce those invariants itself. The service replaces null results and statuses and discards malformed argument diagnostics, but does not apply every invariant.
 
-The invocation context includes the Session, Object, and Method. The service authorizes before dispatch; directly invoking a handler is below that boundary. Check both the service status and each Call result on the client. Application exceptions, access denial, wrong Object ownership, and invalid arguments are different failures.
+`getRequiredInputArgumentCount(...)` supports omitted trailing inputs with the result callback. Omitted arguments are absent, while an explicit null keeps its position.
+
+`InvalidArgumentException` supplies one status per input and optional diagnostic information. Use it for value constraints so clients can tell which input failed.
+
+For service calls, the invocation context exposes `DiagnosticsContext`. Intern diagnostic strings there and use its indexes in `DiagnosticInfo`. The Call service applies the client's ReturnDiagnostics mask and assembles the response StringTable. Clients may not receive every diagnostic string. Never emit secret input values.
+
+The invocation context includes the Session, Object, and Method. The service authorizes before dispatch, and direct handler calls bypass that check. Clients should check the service status and each Call result. Application exceptions, access denial, wrong Object ownership, and invalid arguments are different failures.
 
 ## Shared Methods and lifetime
 
-A shared Method can serve several Object instances. Use application-owned `MethodBindings` for ObjectId-specific handlers instead of repeatedly replacing its default handler. `bind` validates Object ownership and typed argument metadata. Each returned `MethodBinding` token owns one registration; closing an old token cannot remove its replacement. Condition dispatch has its own manager precedence, so use the Condition lifecycle for Condition Methods.
+A shared Method can serve several Object instances. For ObjectId-specific handlers, use application-owned `MethodBindings` instead of repeatedly replacing the default handler. `bind` validates Object ownership and typed argument metadata. Each `MethodBinding` token owns one registration, so closing an old token cannot remove its replacement. Condition dispatch has its own manager precedence, so use the Condition lifecycle for Condition Methods.
 
-For a `UaMethodNode` subclass, `ManagedAddressSpace` Calls use `getInvocationHandler(NodeId)` and bypass an override of only `getInvocationHandler()`; install the handler with `setInvocationHandler(...)`, or override the `NodeId` overload and apply the customization to the handler returned by `super.getInvocationHandler(objectId)`. See [method-handler migration](Release-Notes-1.2.0#method-handlers).
+For a `UaMethodNode` subclass, `ManagedAddressSpace` Calls use `getInvocationHandler(NodeId)` and bypass an override of only `getInvocationHandler()`. Install the handler with `setInvocationHandler(...)`, or override the `NodeId` overload and customize the handler returned by `super.getInvocationHandler(objectId)`. See [method-handler migration](Release-Notes-1.2.0#method-handlers).
 
-Close binding tokens or remove Object registrations before deleting owners, and close the registry on namespace shutdown. Cleanup does not delete nodes, cancel in-flight invocations, or wait for callbacks already selected. Keep handler dependencies alive until those calls finish. Bound device/network work and design retries around whether the operation is idempotent: a client timeout does not prove the server skipped the command.
+Close binding tokens or remove Object registrations before deleting owners, and close the registry on namespace shutdown. Cleanup does not delete nodes, cancel in-flight invocations, or wait for callbacks already selected. Keep handler dependencies alive until those calls finish.
+
+Bound device and network work. Design retries around whether the operation is idempotent, because a client timeout does not prove the server skipped the command.
 
 ## Examples and reference
 

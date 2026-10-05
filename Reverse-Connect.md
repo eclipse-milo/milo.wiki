@@ -8,22 +8,32 @@ Reverse Connect lets a server open the TCP socket to a listening client. The nor
 
 ## Choose a connection shape
 
-The client listener accepts `ReverseHello` containing a server URI and endpoint URL. These fields are unauthenticated routing hints. They select a candidate connection; they do not prove which server connected. Restrict listener exposure and admission, then validate the peer normally when establishing the secured channel and Session.
+The client listener accepts a `ReverseHello` carrying a server URI and endpoint URL. These fields are unauthenticated routing hints. They select a candidate connection but do not prove which server connected. Restrict listener exposure and admission, then validate the peer normally when establishing the secured channel and Session.
 
-Milo clients require client-initiated (forward) OPC TCP for ECC or RSA-DH Sessions at this baseline. Of the bundled client transports, only `OpcTcpClientTransport` defers channel-bound request construction and supplies the active channel thumbprint. `ReverseTcpClientTransport` inherits an empty thumbprint, so it does not supply the binding required by enhanced Session authentication. See [Transport extensions](Release-Notes-1.2.0#transport-extensions).
+At this baseline, Milo clients require client-initiated (forward) OPC TCP for ECC or RSA-DH Sessions. Of the bundled client transports, only `OpcTcpClientTransport` defers building channel-bound requests and supplies the active channel thumbprint. `ReverseTcpClientTransport` inherits an empty thumbprint, so it does not supply the binding that enhanced Session authentication requires. See [Transport extensions](Release-Notes-1.2.0#transport-extensions).
 
 | Client entry point | Use and ownership |
 | --- | --- |
-| `ReverseConnectManager` plus selector | Known endpoint configuration, supplied by discovery-first or out-of-band provisioning in a reverse-only network; the transport requests a new matching candidate when reconnecting. |
-| Preclaimed `ReverseConnectConnection` | An application explicitly claims a pending candidate. The connection is one-shot; later reconnect requires another connection/client. Close an unused claim with `ReverseConnectConnection.close()`. |
-| `DiscoveryFirstReverseConnectClient` | Discover endpoints over one reverse connection, select/configure the endpoint, then wait for a later connection for the production Session. |
-| `ReverseConnectAcceptor` | Repeat discovery-first handling for several servers on a shared listener, with duplicate/in-flight admission control. |
+| `ReverseConnectManager` plus selector | Known endpoint configuration, from discovery-first or out-of-band provisioning in a reverse-only network. The transport requests a new matching candidate when reconnecting. |
+| Preclaimed `ReverseConnectConnection` | The application explicitly claims a pending candidate. The connection is one-shot, so a later reconnect needs another connection or client. Close an unused claim with `ReverseConnectConnection.close()`. |
+| `DiscoveryFirstReverseConnectClient` | Discovers endpoints over one reverse connection, selects and configures the endpoint, then opens the production Session on a later connection. |
+| `ReverseConnectAcceptor` | Repeats discovery-first handling for several servers on a shared listener, with admission control for duplicate and in-flight candidates. |
 
-Supply at least one bind address. `startup()` binds synchronously and throws on a bind failure. Defaults are a 5-second first-message timeout, a 30-second pending hold, 64 pending candidates, 1,024 retained snapshots, and an accept-all ReverseHello verifier. Configure admission deliberately. `registerSelector`, `claim(UUID)`, `reject(UUID, StatusCode, String)`, `addListener`, and `snapshot()` manage candidates; `OpcUaClient.createReverseConnect(...)` accepts either manager/selector or a preclaimed connection. Manager events distinguish socket acceptance, ReverseHello rejection, pending state, and claim. Later SecureChannel or Session failure appears on the client, not the manager snapshot; the manager-backed transport can rearm after failure.
+Supply at least one bind address. `startup()` binds synchronously and throws if binding fails. The manager defaults are:
+
+- 5-second first-message timeout
+- 30-second pending hold
+- 64 pending candidates
+- 1,024 retained candidate snapshots
+- accept-all ReverseHello verifier
+
+Configure admission deliberately. `registerSelector`, `claim(UUID)`, `reject(UUID, StatusCode, String)`, `addListener`, and `snapshot()` manage candidates. `OpcUaClient.createReverseConnect(...)` accepts either a manager and selector or a preclaimed connection.
+
+Manager events distinguish socket acceptance, ReverseHello rejection, pending state, and claim. A later SecureChannel or Session failure appears on the client, not in the manager snapshot. The manager-backed transport can rearm after a failure.
 
 ## A complete local connection lifecycle
 
-This helper takes a running local server and a previously selected `OpcUaClientConfig` for that server. It opens an ephemeral loopback listener, adds a server target, reads a standard value over the reverse connection, and closes both sides of the reverse workflow. The fixture supplies an anonymous None endpoint solely for the local test. For deployment, supply certificate identity, explicit trust, an appropriate secured endpoint, and user authentication as in [Client security](Client-Security).
+This helper takes a running local server and an `OpcUaClientConfig` already selected for it. It opens a loopback listener on an ephemeral port, adds a server target, reads a standard value over the reverse connection, and closes both sides of the workflow. The fixture supplies an anonymous None endpoint only for the local test. For deployment, supply certificate identity, explicit trust, a secured endpoint, and user authentication as in [Client security](Client-Security).
 
 ```java
 static DataValue reverseRead(OpcUaServer server, OpcUaClientConfig config) throws Exception {
@@ -74,37 +84,76 @@ static DataValue reverseRead(OpcUaServer server, OpcUaClientConfig config) throw
 }
 ```
 
-The client and server are in one process only to make this example reproducible. In deployment they normally run separately: the server receives the reachable client listener URL, while the client retains the expected server URI, endpoint selection, and security configuration. A loopback listener is reachable only from the same host; choose a deployment address deliberately. The advertised server endpoint need not be directly dialable from the client in a reverse-only network.
+The client and server share one process only to make this example reproducible. In deployment they normally run separately. The server gets a client listener URL it can reach. The client keeps the expected server URI, endpoint selection, and security configuration. A loopback listener is reachable only from the same host, so choose the deployment address deliberately. In a reverse-only network, the client need not be able to dial the advertised server endpoint.
 
 ## Select, claim, and discover
 
-A selector matches pending candidate metadata. A successful claim consumes the candidate and its one-shot registration. Manager-plus-selector transports rearm as needed; raw registrations and preclaimed connections do not form a reusable connection pool.
+A selector matches pending candidate metadata. A successful claim consumes the candidate and its one-shot registration. Manager-and-selector transports rearm as needed. Raw registrations and preclaimed connections do not form a reusable connection pool.
 
-If no matching server arrives, connection remains pending. `Future.get(timeout)` only ends the caller's wait, and cancelling the `OpcUaClient.connectAsync()` future does not reach the transport. Neither removes the selector, so a later matching server can still be claimed and open a Session. When your deadline passes or a connection fails, call `OpcUaClient.disconnectAsync()` to remove the selector and stop rearming. The fixture checks that a matching server arriving after disconnect stays pending rather than claimed, and that manager close releases the listener port.
+If no matching server arrives, the connection stays pending. `Future.get(timeout)` only ends the caller's wait. Cancelling the `OpcUaClient.connectAsync()` future does not reach the transport. Neither removes the selector, so a later matching server can still be claimed and open a Session.
 
-For a `ReverseConnectRegistration` returned by `registerSelector`, cancelling or exceptionally completing `connectionFuture()` (including `orTimeout`) removes the selector and closes a claim that can no longer be delivered. `CLAIMED` records an ownership reservation; wait for the connection future before using the connection.
+When your deadline passes or a connection fails, call `OpcUaClient.disconnectAsync()` to remove the selector and stop rearming. A matching server that arrives after disconnect stays pending and unclaimed. Closing the manager releases the listener port.
 
-You own a delivered `ReverseConnectConnection`. Pass it to `OpcUaClient.createReverseConnect(config, connection)` or close it. To abandon a registration, cancel its future and close any connection already delivered. `ReverseConnectRegistration.close()` removes only an unmatched selector; a racing claim can still deliver a connection afterward, which you must use or close.
+`registerSelector` returns a `ReverseConnectRegistration`. Cancelling its `connectionFuture()` or completing it exceptionally, including through `orTimeout`, removes the selector and closes any claim that can no longer be delivered. The `CLAIMED` state records an ownership reservation, so wait for the connection future before using the connection.
 
-A discovery-first workflow consumes its first reverse channel to run GetEndpoints. Override `setDiscoverySelector`, `setEndpointSelector`, and `setClientConfig` to select the intended peer, secured endpoint, identity and trust, then wait for the next matching reverse connection to open the production Session. The server must continue making attempts after the discovery connection closes. Do not try to turn a consumed discovery socket into the production Session.
+You own a delivered `ReverseConnectConnection`. Pass it to `OpcUaClient.createReverseConnect(config, connection)` or close it. To abandon a registration, cancel its future and close any connection it already delivered. `ReverseConnectRegistration.close()` removes only an unmatched selector. A racing claim can still deliver a connection afterward, which you must use or close.
 
-To abandon a discovery-first attempt, cancel the future returned by `DiscoveryFirstReverseConnectClient.connectAsync()`. Use explicit cancellation for a deadline; applying `orTimeout` to this discovery-first future completes it exceptionally without running its cancellation cleanup. Successful cancellation closes the discovery registration and any claimed discovery connection, and disconnects a production client the helper created. If the future has already delivered a client, you own it and must disconnect it.
+A discovery-first workflow consumes its first reverse channel to run GetEndpoints, then opens the production Session on the next matching reverse connection. Use `setDiscoverySelector`, `setEndpointSelector`, and `setClientConfig` to override the defaults and select the intended peer, secured endpoint, identity, and trust. The server must keep making attempts after the discovery connection closes. Do not try to turn a consumed discovery socket into the production Session.
 
-Discovery-first and acceptor defaults accept any candidate, select a None endpoint allowing anonymous activation, and create an anonymous client with Session endpoint validation disabled. Deployments must override those selectors/configuration and deliberately set `setSessionEndpointValidationEnabled(...)`. For a shared listener, use the acceptor's candidate selection, client configuration, and deduplication hooks. Its default server-URI key is an admission key, not authenticated identity. Track accepted client lifecycles, handle duplicate/failed candidates, and stop acceptance before shutting down clients and the listener.
+To abandon a discovery-first attempt, cancel the future returned by `DiscoveryFirstReverseConnectClient.connectAsync()`. Use explicit cancellation to enforce a deadline. Applying `orTimeout` to this future completes it exceptionally without running its cancellation cleanup. A successful cancellation closes the discovery registration and any claimed discovery connection, and disconnects any production client the helper created. If the future already delivered a client, you own and must disconnect it.
+
+By default, the discovery-first client and the acceptor:
+
+- accept any candidate
+- select a None endpoint that allows anonymous activation
+- create an anonymous client with Session endpoint validation disabled
+
+Deployments must override these defaults and set `setSessionEndpointValidationEnabled(...)` deliberately.
+
+For a shared listener, use the acceptor's hooks for candidate selection, client configuration, and deduplication. Its default server-URI key is an admission key, not an authenticated identity. Track accepted client lifecycles, and handle duplicate and failed candidates. Stop acceptance before shutting down clients and the listener.
 
 ## Configure server targets and retries
 
-Use `OpcUaServerConfigBuilder.addReverseConnectTarget` or `setReverseConnectTargets` before startup, or `server.addReverseConnectTarget` at runtime. The target endpoint URL must match a configured opc.tcp endpoint by full URL or path. An unusable endpoint or duplicate target ID throws `IllegalArgumentException`; adding after target-manager shutdown throws `IllegalStateException`. A target includes the client listener URL, the server endpoint URL advertised in ReverseHello, connection timeout, registration period, enabled/paused state, and retry policy. Defaults are a 30-second registration period, 5-second connect timeout, enabled and unpaused state, and `registrationPeriod()` retry policy. `setRegistrationPeriod`, `setConnectTimeout`, and `fixedDelay` take `UInteger` milliseconds. The registration-period and connect-timeout defaults are `uint(30_000)` and `uint(5_000)`, respectively. `updateReverseConnectTarget` retains its ID, cancels in-flight work, and leaves active channels open.
+Use `OpcUaServerConfigBuilder.addReverseConnectTarget` or `setReverseConnectTargets` before startup, or `server.addReverseConnectTarget` at runtime. The target endpoint URL must match a configured opc.tcp endpoint by full URL or path. An unusable endpoint or duplicate target ID throws `IllegalArgumentException`. Adding a target after the target manager shuts down throws `IllegalStateException`.
 
-The target manager owns retries and keeps at most one in-flight attempt per target. The returned handle supports `pause`, `resume`, `trigger`, `snapshot`, and `remove`; asynchronous control operations should be awaited when subsequent work depends on them. Pause cancels scheduled and in-flight attempts while leaving existing channels open. Removal also closes tracked active channels. `trigger` is ignored while disabled, paused, stopped, or already pending. Use snapshots and `addReverseConnectTargetListener` events, including CONNECTING, HANDOFF, CLIENT_ERROR, FAILED, CANCELLED, and CLOSED, to report actual progress instead of assuming `addReverseConnectTarget` means a Session was opened.
+A target has these settings:
 
-Do not create a second application retry loop that races the target manager. Built-in retry policies are `registrationPeriod()` and `fixedDelay(UInteger)`; exponential backoff requires a custom `ReverseConnectRetryPolicy`. Choose delays that bound network pressure while the listener is down. Connection timeout, candidate hold timeout, SecureChannel timeout, Session activation, and application wait deadline describe different failure stages.
+- client listener URL
+- server endpoint URL advertised in ReverseHello
+- connect timeout, default `uint(5_000)` (5 seconds)
+- registration period, default `uint(30_000)` (30 seconds)
+- enabled and paused state, default enabled and unpaused
+- retry policy, default `registrationPeriod()`
+
+`setRegistrationPeriod`, `setConnectTimeout`, and `fixedDelay` take `UInteger` milliseconds. `updateReverseConnectTarget` keeps the target's ID, cancels in-flight work, and leaves active channels open.
+
+The target manager owns retries and keeps at most one in-flight attempt per target. The returned handle supports `pause`, `resume`, `trigger`, `snapshot`, and `remove`. Await asynchronous control operations when later work depends on them. Pausing cancels scheduled and in-flight attempts but leaves existing channels open. Removal also closes tracked active channels. `trigger` is ignored while disabled, paused, stopped, or already pending.
+
+A return from `addReverseConnectTarget` does not mean a Session was opened. Report actual progress from snapshots and `addReverseConnectTargetListener` events, including CONNECTING, HANDOFF, CLIENT_ERROR, FAILED, CANCELLED, and CLOSED.
+
+Do not create a second application retry loop that races the target manager. The built-in retry policies are `registrationPeriod()` and `fixedDelay(UInteger)`. Exponential backoff requires a custom `ReverseConnectRetryPolicy`. Choose delays that limit network pressure while the listener is down. The connect timeout, candidate hold timeout, SecureChannel timeout, Session activation, and application wait deadline each describe a different failure stage.
 
 ## Security and shutdown
 
-Reverse Connect changes who dials TCP, not who trusts whom. Continue validating server certificate chains, host/application identity under the selected endpoint policy, client application identity, and Session user permissions. A matching server URI in ReverseHello is insufficient. A socket accepted through a firewall is not an authorization decision.
+Reverse Connect changes who dials TCP, not who trusts whom. Keep validating:
 
-Stop accepting new application work, disconnect owned clients, remove server targets that should not reconnect, and shut down the manager/acceptor you own. A shared manager outlives any one client and must not be closed by that client's ordinary cleanup. Call `ReverseConnectConnection.close()` on preclaimed connections that cannot be used. Manager shutdown does not close claimed channels. Perform timeout and cancellation cleanup explicitly. The local fixture establishes API behavior; each peer and network deployment still needs interoperability and routing validation.
+- server certificate chains
+- host and application identity under the selected endpoint policy
+- client application identity
+- Session user permissions
+
+A socket accepted through a firewall is not an authorization decision.
+
+To shut down:
+
+1. Stop accepting new application work.
+2. Disconnect owned clients.
+3. Remove server targets that should not reconnect.
+4. Shut down the manager or acceptor you own.
+
+A shared manager outlives any one client, so that client's ordinary cleanup must not close it. Manager shutdown does not close claimed channels. Perform timeout and cancellation cleanup explicitly.
+
+Validate interoperability and routing for each peer and network deployment.
 
 ## Examples and reference
 

@@ -5,9 +5,13 @@ Start with [Getting started](Getting-Started) and [Your first server](First-Serv
 
 This guide targets **1.2.0-SNAPSHOT** on Java 17, with source baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e). See the [1.2.0 migration guide](Release-Notes-1.2.0) when upgrading an existing server.
 
-The SDK owns OPC UA service and connection machinery. Your application owns device I/O, durable storage, effective user permissions, and lifecycle resources it creates. Use a deterministic local server/client first, inspect operation results, and close Sessions, subscriptions, drivers, and security resources through their designated owners. Local tests do not establish vendor interoperability.
+The SDK owns OPC UA service and connection machinery. Your application owns device I/O, durable storage, effective user permissions, and lifecycle resources it creates.
 
-The foundation pages build on the complete first-server program. Later pages state which variables their Java fragments assume. Use [Examples](Examples) for runnable source and validation scope. A server exposes only the capabilities its application actually implements; generated model classes do not imply historian, LDS, or Push-management behavior.
+Start with a deterministic local server and client, and inspect operation results. Close Sessions, subscriptions, drivers, and security resources through their designated owners. Local tests do not prove vendor interoperability.
+
+The foundation pages build on the complete first-server program. Later pages state which variables their Java fragments assume. [Examples](Examples) has runnable source and its validation scope.
+
+A server exposes only what its application implements. Generated model classes do not provide historian, LDS, or Push-management behavior.
 
 ## Foundation
 

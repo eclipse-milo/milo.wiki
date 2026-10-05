@@ -2,7 +2,7 @@
 
 <a id="code-style"></a>
 
-Code conventions and formatter configuration are maintained in the source repository:
+The code conventions and formatter configuration live in the source repository:
 
 - [Java coding conventions](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/.claude/docs/java-coding-conventions.md)
 - [Contribution and formatting instructions](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/CONTRIBUTING.md)

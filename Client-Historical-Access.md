@@ -8,13 +8,20 @@ Read history only from a server that implements the requested historical mode an
 
 ## Choose a request mode
 
-`client.historyRead(details, timestamps, releaseContinuationPoints, nodes)` sends HistoryRead. The details select the operation. `ReadRawModifiedDetails` requests raw or modified data; `ReadProcessedDetails` requests aggregates; `ReadAtTimeDetails` requests selected instants; event-history details request event fields. Availability is server-specific. Check historical capabilities, node metadata, access permissions, and actual operation results instead of assuming that generated request classes imply server support.
+`client.historyRead(details, timestamps, releaseContinuationPoints, nodes)` sends HistoryRead. The details object selects the operation:
 
-For raw data, choose a deliberate time interval, maximum values per node, and whether bounding values are required. The `isReadModified` flag changes both semantics and result decoding. A zero result limit does not guarantee that the server returns everything in one response; continuation points can still be required. Direction and boundary semantics matter for stitching adjacent intervals, so deduplicate by the server's documented identity/timestamp policy rather than blindly dropping equal values.
+- `ReadRawModifiedDetails` requests raw or modified data.
+- `ReadProcessedDetails` requests aggregates.
+- `ReadAtTimeDetails` requests values at selected instants.
+- Event-history details request event fields.
+
+Support is server-specific, and a generated request class does not imply it. Check the server's historical capabilities, node metadata, access permissions, and actual operation results.
+
+For raw data, choose the time interval, maximum values per node, and whether you need bounding values. The `isReadModified` flag changes both the request semantics and the result decoding. A zero result limit does not guarantee that everything arrives in one response, so continuation points can still occur. Direction and boundary semantics matter when stitching adjacent intervals. Deduplicate using the server's documented identity or timestamp policy instead of blindly dropping equal values.
 
 ## Read pages and preserve sample quality
 
-This helper requests unmodified raw data with Both timestamps, two values per node, and no bounding values. It stops at `maxPages`, releasing a remaining continuation point on early exit. `sendHistoryRead` builds and sends the one-node request for both page reads and the release. The caller supplies an already connected client, a history-enabled NodeId, and explicit start/end times.
+This helper requests unmodified raw data with Both timestamps, two values per node, and no bounding values. It stops after `maxPages` pages and releases any remaining continuation point when it exits early. `sendHistoryRead` builds and sends the one-node request for both page reads and the release. The caller supplies a connected client, a history-enabled NodeId, and explicit start and end times.
 
 ```java
 static List<DataValue> readRawHistory(
@@ -78,27 +85,33 @@ static HistoryReadResult sendHistoryRead(
 }
 ```
 
-A Good per-node `HistoryReadResult` permits decoding a present `HistoryData` envelope; a null or body-less envelope is an empty page. `Good_NoData` can legitimately omit the body. A successful operation does not make every historical sample Good. The helper preserves each stored `DataValue`, including its status and timestamps. The local provider returns three known Int32 samples with fixed source timestamps, including one `Bad_SensorFailure` sample. The fixture checks pagination and preserves that bad sample rather than silently discarding it.
+When a node's `HistoryReadResult` is Good, decode its `HistoryData` envelope if one is present. Treat a null or body-less envelope as an empty page. A `Good_NoData` result can legitimately omit the body.
 
-The standard history envelope decodes with the static encoding context. Custom structures inside its Variants may require dynamic type discovery and separate ExtensionObject decoding. Modified data uses `HistoryModifiedData`; event history uses the appropriate event-history result structure. Do not cast every successful history body to `HistoryData` regardless of the requested mode.
+A successful operation does not make every historical sample Good. The helper keeps each stored `DataValue` with its status and timestamps. In the local fixture, one of the three returned Int32 samples is `Bad_SensorFailure`, and the helper keeps it.
+
+The static encoding context decodes the standard history envelope. Custom structures inside its Variants can require dynamic type discovery and separate ExtensionObject decoding. The body type depends on the requested mode. Modified data uses `HistoryModifiedData`, and event history uses the matching event-history result structure. Do not cast every successful body to `HistoryData`.
 
 ## Continuation ownership and cleanup
 
-Keep the latest opaque continuation point for each node and resubmit it with the corresponding request. A point belongs to its Session and query. A server may reclaim an older point from your Session to make room for a new request; resuming it then returns `Bad_ContinuationPointInvalid`. Finish or release paused reads before starting more when possible. Do not persist it as a restart token, share it between clients, or confuse it with a Browse continuation point. Release abandoned history points by sending the HistoryRead request with `releaseContinuationPoints=true`, and inspect the release result. The example's `finally` makes release failure visible; applications retaining an earlier processing exception should attach cleanup failure as a suppressed exception rather than lose either diagnostic.
+Keep the latest opaque continuation point for each node and resubmit it with the matching request. A continuation point belongs to its Session and query. Do not persist it as a restart token, share it between clients, or confuse it with a Browse continuation point.
 
-The fixture checks full page consumption, early release on an endpoint without a path, rejection from another Session, and rejection after release or reclamation. It also checks the global cursor bound and `Good_NoData` without a body. Its provider uses the namespace history hook with service-boundary release interception, not a vendor simulator or production historian. At this pinned Milo baseline, the default server service adapter does not pass the release flag into `AddressSpace.historyRead`; a conforming custom server provider that needs explicit release must handle it at the service boundary. See [Server historical access](Server-Historical-Access) for the implementation boundary and resource limits.
+A server can reclaim an older point from your Session to make room for a new request. Resuming a reclaimed point returns `Bad_ContinuationPointInvalid`. When possible, finish or release paused reads before starting more.
+
+To release an abandoned point, send the HistoryRead request with `releaseContinuationPoints=true` and inspect the release result. The example's `finally` block makes a release failure visible. If your application already holds an earlier processing exception, add the cleanup failure as a suppressed exception so neither diagnostic is lost.
+
+At this baseline, the default server service adapter does not pass the release flag into `AddressSpace.historyRead`. A conforming custom server provider that needs explicit release must handle it at the service boundary. The fixture's provider does this. See [Server historical access](Server-Historical-Access) for the implementation boundary and resource limits.
 
 ## Handle errors and retries
 
-Inspect the service outcome, expected result count, and every node's status. `Bad_HistoryOperationUnsupported` means that node/provider does not implement the requested operation. `Good_NoData`, `Bad_UserAccessDenied`, `Bad_NoData`, and invalid continuation points require different responses. Do not treat an empty successful page as proof that no continuation exists. The example requests Both timestamps; a provider that stores only source timestamps can return `Bad_TimestampNotSupported`. Store diagnostics with the affected node and interval.
+Inspect the service result, expected result count, and every node's status. `Bad_HistoryOperationUnsupported` means the node or its provider does not implement the requested operation. `Good_NoData`, `Bad_UserAccessDenied`, `Bad_NoData`, and invalid continuation points each need a different response. An empty successful page does not prove that no continuation point exists. The example requests Both timestamps, so a provider that stores only source timestamps can return `Bad_TimestampNotSupported`. Store diagnostics with the affected node and interval.
 
-An invalid or reclaimed point generally requires restarting the affected interval; reconcile duplicates and gaps because data may have changed between queries. Do not retry permanent capability or permission errors indefinitely. Use bounded pages, memory, elapsed time, and concurrency. Asynchronous `historyReadAsync(...)` has the same service/per-node distinction and resource obligations.
+An invalid or reclaimed point usually means restarting the affected interval. Data may have changed between queries, so reconcile duplicates and gaps. Do not retry permanent capability or permission errors indefinitely. Use bounded pages, memory, elapsed time, and concurrency. `historyReadAsync(...)` has the same split between service and per-node results, and the same resource obligations.
 
-Milo's default server address-space history hooks return `Bad_HistoryOperationUnsupported`. The client API therefore does not establish that a Milo server has a historian. Vendor-specific endpoints, supported aggregates, event-history behavior, and retention policies need separate interoperability testing.
+Milo's default server address-space history hooks return `Bad_HistoryOperationUnsupported`. The client API alone does not mean a Milo server has a historian. Vendor-specific endpoints, supported aggregates, event-history behavior, and retention policies need separate interoperability testing.
 
 ## Examples and reference
 
-- [ProsysHistoryReadExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java): Targets an external Prosys Simulation Server. Its exact run body is tested against a local Milo provider, not a vendor server; endpoint setup and vendor interoperability remain external requirements.
+- [ProsysHistoryReadExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java): Targets an external Prosys Simulation Server. Its run body is tested against a local Milo provider, not a vendor server. Endpoint setup and vendor interoperability remain external requirements.
 
 - [Runnable fixture: WikiClientHistoryTest](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/WikiClientHistoryTest.java)
 

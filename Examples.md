@@ -6,15 +6,17 @@ Use [First server](First-Server) and [First client](First-Client) for the smalle
 
 ## Run the examples
 
-Use JDK 17 and import the pinned source checkout as a Maven project. Resolve its dependencies, then run the selected class's `main` method from the `client-examples` module in an IDE. The [source instructions](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/README.md) describe the entry points; [Contributing](Contributing) links the build prerequisites.
+Use JDK 17 and import the pinned source checkout as a Maven project. Resolve its dependencies, then run the chosen class's `main` method from the `client-examples` module in an IDE. The [source instructions](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/README.md) describe the entry points, and [Contributing](Contributing) links to the build prerequisites.
 
-Most entries use `ClientExampleRunner`, which starts `ExampleServer` at `opc.tcp://localhost:12686/milo`, establishes mutual certificate trust for that pair, runs the client, disconnects, shuts down the server, and releases shared resources. ExampleServer binds every network interface on port 12686, including an unsecured anonymous endpoint and fixed demonstration credentials. Run examples only on a trusted host or network, or behind a firewall. Run one example at a time so ports do not conflict. Example trust is only a local demonstration; an application must provision and validate trust itself.
+Most entries use `ClientExampleRunner`. It starts `ExampleServer` at `opc.tcp://localhost:12686/milo` and establishes mutual certificate trust between server and client. It then runs the client, disconnects, shuts down the server, and releases shared resources. The runner terminates the JVM, so use it as a standalone process, not inside an application that hosts other Milo components.
 
-The runner stores example keys and trust material under the JVM temporary directory in `client/security` and `server/security`. Set the JVM option `-Djava.io.tmpdir=<dir>` to a dedicated directory for an isolated run. Trust added by the runner persists there across runs. Remove that directory only after the process has stopped. Keep production identities elsewhere. The runner terminates the JVM, so use it as a standalone process, not inside an application that hosts other Milo components.
+ExampleServer binds every network interface on port 12686. It includes an unsecured anonymous endpoint and fixed demonstration credentials. Run examples only on a trusted host or network, or behind a firewall. Run one example at a time so ports do not conflict. Example trust is only a local demonstration. Your application must provision and validate trust itself.
 
-The listed local results were checked by launching each class from the command line with a resolved classpath and an isolated temporary directory. The source reproduction tools linked below record the exact launch arguments and inspect output as well as exit status.
+The runner stores example keys and trust material under the JVM temporary directory, in `client/security` and `server/security`. Trust added by the runner persists there across runs. For an isolated run, set the JVM option `-Djava.io.tmpdir=<dir>` to a dedicated directory. Remove that directory only after the process has stopped. Keep production identities elsewhere.
 
-Check the expected results below and the log for service or operation failures. At this baseline the runner can exit with status zero after logging an error, so exit status alone does not establish success. For a port conflict, stop the other example. For an external server, check its advertised address, policy, identity, and trust instead of accepting any certificate.
+The expected results below come from launching each class from the command line with a resolved classpath and an isolated temporary directory. The source reproduction tools linked below record the exact launch arguments.
+
+Compare the output with the expected results, and check the log for service or operation failures. At this baseline the runner can exit with status zero after logging an error, so exit status alone does not show success. For a port conflict, stop the other example. For an external server, check its advertised address, policy, identity, and trust instead of accepting any certificate.
 
 ## Client learning path
 
@@ -34,9 +36,19 @@ extensions. Each guide explains results, errors, and ownership in more detail.
 | GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/d5d248e52e085606948f01ca308f2c007f759859/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
 | Find aliases | [AliasNamesExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java) | [Alias Names](Alias-Names) |
 
-The first seven entries use the local example server. Read prints start time, running state, and current time. Browse lists the server's address space. Write reports ten successful Int32 writes. The value subscription receives current-time notifications, the Method example prints `sqrt(16)=4.0`, the event subscription receives event fields, and the custom-type example decodes a structure before and after a write. Compare these results with the operation status checks in the topic guides. Several examples hard-code namespace index 2 for ExampleServer; applications must resolve their server's namespace URI instead.
+The first seven entries use the local example server and produce these results:
 
-Reverse Connect owns its own local server and listener and prints a connected endpoint, state, and current time. Alias Names resolves `Demo.%`, reads a resolved target, and reports category information from the optional verbose Method. GDS Pull requires the external setup below.
+- ReadExample prints the start time, running state, and current time.
+- BrowseExample lists the server's address space.
+- WriteExample reports ten successful Int32 writes.
+- SubscriptionDataExample receives current-time notifications.
+- MethodExample prints `sqrt(16)=4.0`.
+- SubscriptionEventExample receives event fields.
+- ReadWriteCustomDataTypeNodeExample decodes a structure before and after a write.
+
+Compare these results with the operation status checks in the topic guides. Several examples hard-code namespace index 2 for ExampleServer. Your application must resolve its server's namespace URI instead.
+
+ReverseConnectExample owns a local server and listener. It prints a connected endpoint, state, and current time. AliasNamesExample resolves `Demo.%`, reads a resolved target, and reports category information from the optional verbose Method. GdsPullExample requires the external setup below.
 
 ## Server learning path
 
@@ -60,12 +72,12 @@ The [source module and reproduction checks](https://github.com/eclipse-milo/milo
 - [Prosys history read](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java)
 - [Legacy dictionary discovery](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/LegacyDataTypeDictionaryExample.java)
 
-These source references assume a particular external address space; they are not portable launch configurations:
+These source references assume a particular external address space. They are not portable launch configurations.
 
 | Reference | Required setup and expected result |
 | --- | --- |
-| Prosys history read | A history-enabled `ns=3;s=Counter` at `opc.tcp://localhost:53530/OPCUA/SimulationServer`, with client/server trust provisioned. The example prints historical DataValues or an operation error. It reads one response and ignores any continuation point; disconnect releases the Session's resources. Use [Historical access](Client-Historical-Access) for continuation-point handling. |
-| Legacy dictionary discovery | A server exposing a legacy DataTypeDictionary and `ns=3;s=Demo.WorkOrder.WorkOrderVariable`. Its hard-coded `opc.tcp://10.211.55.3:48010` address is an author environment, so adapt it. The example selects `SecurityPolicy.None` and prints the decoded structure. See [Data types](Data-Types) for the extra dictionary module and current DataTypeDefinition approach. |
-| GDS Pull | A configured GDS with certificate management, mutual trust, and an account authorized to register/sign. Configure `gds.endpoint`, `gds.username`, and `gds.password` in the JVM launch settings; the defaults target `opc.tcp://localhost:58810/GlobalDiscoveryServer` and are demonstration credentials. The example finds or registers an application and requests a certificate for a throwaway key pair. It polls up to 30 times at two-second intervals (roughly 60 seconds), prints the issued certificate, and does not install that identity. It does replace selected local trust lists under `java.io.tmpdir/client/security/gds/pki`. Approve the GDS certificate in that directory; the generic runner logs a different `client/security/pki` path. Application records and signing requests remain in the GDS, so arrange their cleanup there and local trust-directory cleanup after the run. See [GDS client](GDS-Client) for workflow ownership. |
+| Prosys history read | A history-enabled `ns=3;s=Counter` at `opc.tcp://localhost:53530/OPCUA/SimulationServer`, with trust provisioned between client and server. The example prints historical DataValues or an operation error. It reads one response and ignores any continuation point. Disconnecting releases the Session's resources. See [Historical access](Client-Historical-Access) for continuation-point handling. |
+| Legacy dictionary discovery | A server exposing a legacy DataTypeDictionary and `ns=3;s=Demo.WorkOrder.WorkOrderVariable`. The hard-coded address `opc.tcp://10.211.55.3:48010` comes from the author's environment, so change it. The example selects `SecurityPolicy.None` and prints the decoded structure. See [Data types](Data-Types) for the extra dictionary module and the current DataTypeDefinition approach. |
+| GDS Pull | A configured GDS with certificate management, mutual trust, and an account authorized to register and sign. Set `gds.endpoint`, `gds.username`, and `gds.password` in the JVM launch settings. The defaults target `opc.tcp://localhost:58810/GlobalDiscoveryServer` and use demonstration credentials. The example finds or registers an application and requests a certificate for a throwaway key pair. It polls up to 30 times at two-second intervals (roughly 60 seconds) and prints the issued certificate. It does not install that identity but does replace selected local trust lists under `java.io.tmpdir/client/security/gds/pki`. Approve the GDS certificate in that directory, not the `client/security/pki` path the generic runner logs. Application records and signing requests remain in the GDS. After the run, clean them up there and clean up the local trust directory. See [GDS client](GDS-Client) for workflow ownership. |
 
-The guide's history, dictionary/encoding, and GDS behavior is checked with local fixtures. Those checks do not establish interoperability with a vendor product or a particular GDS deployment. Verify the named server version, model, returned statuses, paging, certificate approval, and cleanup in your deployment. The [public demo server details](https://github.com/eclipse-milo/milo#public-demo-server) are maintained in the repository README.
+This guide checks history, dictionary and encoding, and GDS behavior with local fixtures. Those checks do not show interoperability with a vendor product or a particular GDS deployment. In your deployment, verify the named server version, model, returned statuses, paging, certificate approval, and cleanup. The repository README has the [public demo server details](https://github.com/eclipse-milo/milo#public-demo-server).

@@ -24,6 +24,8 @@ the branch they are changing.
 
 ## Documentation contributions
 
-When contributing a runnable example, submit the example and its behavioral checks together in a source pull request. The checks should assert the output and that the example closes the client or server it creates. State the Milo and Java versions the example targets. Follow the contribution process above. Maintainers editing the Wiki should link each example at an exact source revision, update navigation and related pages, and preserve existing page URLs and heading anchors.
+To contribute a runnable example, follow the contribution process above and submit the example and its behavioral checks together in a source pull request. The checks should assert the output and that the example closes the client or server it creates. State the Milo and Java versions it targets.
+
+Maintainers editing the Wiki should link each example at an exact source revision, update navigation and related pages, and preserve existing page URLs and heading anchors.
 
 Architecture explanations, design decisions, build procedures, and contributor testing guidance belong with the source. The Wiki should explain what an application developer needs to use the API.

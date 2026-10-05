@@ -3,9 +3,11 @@
 Eclipse Milo is an open-source implementation of OPC UA (IEC 62541) for Java. It includes
 an OPC UA stack and client and server SDKs. Milo targets OPC UA 1.05 and runs on Java 17 or later.
 
-This guide covers **Milo 1.2.0-SNAPSHOT**, an unreleased development version, at the source baseline above. Snapshot builds are republished as development continues, so a later `1.2.0-SNAPSHOT` can differ and APIs can change before release. The latest release on 2026-10-04 is [1.1.7](https://github.com/eclipse-milo/milo/tree/v1.1.7). The examples in this guide use 1.2 APIs, except the "Before" examples in the [1.2.0 feature and migration guide](Release-Notes-1.2.0), which show 1.1.7 code. Use the tagged source and examples for other 1.1.7 workflows.
+This guide covers **Milo 1.2.0-SNAPSHOT**, an unreleased development version, at the source baseline above. Snapshot builds are republished as development continues. A later `1.2.0-SNAPSHOT` can differ, and APIs can change before release.
 
-Start with the [client path](First-Client) if you need to consume data from an OPC UA server. Start with the [server path](First-Server) if you need to expose application or device data. Use [Capabilities and limitations](Capabilities-and-Limitations) to check which parts your application must supply.
+The latest release on 2026-10-04 is [1.1.7](https://github.com/eclipse-milo/milo/tree/v1.1.7). The examples in this guide use 1.2 APIs, except the "Before" examples in the [1.2.0 feature and migration guide](Release-Notes-1.2.0), which show 1.1.7 code. For other 1.1.7 workflows, use the tagged source and examples.
+
+If you need to consume data from an OPC UA server, start with the [client path](First-Client). If you need to expose application or device data, start with the [server path](First-Server). [Capabilities and limitations](Capabilities-and-Limitations) shows which parts your application must supply.
 
 <a id="getting-started"></a>
 

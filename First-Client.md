@@ -2,7 +2,7 @@
 
 > Applies to Milo **1.2.0-SNAPSHOT**. Source baseline [7faaf4f05](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e), 2026-10-04.
 
-Connect to the [first server](First-Server), read its Temperature Variable, and disconnect. Complete [Getting started](Getting-Started) and leave FirstServer running before launching this program. It uses anonymous/None on the loopback tutorial endpoint; use [Client security](Client-Security) for a secured deployment.
+This program connects to the [first server](First-Server), reads its Temperature Variable, and disconnects. Complete [Getting started](Getting-Started) first and leave FirstServer running. It uses anonymous identity and security policy None on the loopback tutorial endpoint. For a secured deployment, see [Client security](Client-Security).
 
 <a id="planned-coverage"></a>
 
@@ -89,34 +89,36 @@ After compiling with the command in [Getting started](Getting-Started), run this
 java -cp "target/classes:$(cat target/classpath.txt)" org.eclipse.milo.examples.wiki.FirstClient
 ```
 
-The application prints `Temperature: 21.5` and exits. Logging messages may also appear. This output describes the constant provided by FirstServer, not a measurement from a physical sensor. If FirstServer uses a different port, pass its complete endpoint URL as this program's first argument.
+The application prints `Temperature: 21.5` and exits. Logging messages may also appear. The value is a constant set by FirstServer, not a sensor reading. If FirstServer uses a different port, pass its complete endpoint URL as this program's first argument.
 
 ## How the read works
 
-`OpcUaClient.create()` first discovers endpoints. The selector requires None mode, None policy, and the exact tutorial endpoint URL. The two configuration callbacks configure the TCP transport and client, respectively; this example keeps transport defaults and explicitly selects anonymous user identity.
+`OpcUaClient.create()` first discovers endpoints. The selector requires None mode, None policy, and the exact tutorial endpoint URL. The next two callbacks configure the TCP transport and the client. This example keeps transport defaults and explicitly selects anonymous user identity.
 
-`connect()` blocks until connection succeeds or fails. Once connected, the client resolves the namespace URI to the server's current index. An absent URI is a configuration error, not a reason to substitute index 0. `readValue()` requests both timestamps and returns a `DataValue`. The code checks that the status is Good before inspecting the Variant and requires a Java `Double` for the declared OPC UA Double.
+`connect()` blocks until connection succeeds or fails. The client then resolves the namespace URI to the server's current index. An absent URI is a configuration error, not a reason to substitute index 0. `readValue()` requests both timestamps and returns a `DataValue`. The code checks for a Good status before inspecting the Variant, then requires a Java `Double` for the declared OPC UA Double.
 
-The `finally` block disconnects even if the initial connect, namespace lookup, the Read, or payload checking fails. Discovery failures inside `create()` occur before this try block and produce no client to disconnect; the entry point still releases shared resources. The try begins before connect because Milo keeps trying to recover a failed connection until disconnected. The standalone entry point releases shared resources after that work. Do not call the process-wide cleanup from a component while another Milo client or server still uses them.
+The `finally` block disconnects even if connect, the namespace lookup, the Read, or a payload check fails. The try block starts before `connect()` because Milo keeps trying to recover a failed connection until you disconnect. Discovery runs inside `create()`, before the try block, so a discovery failure leaves no client to disconnect.
+
+The standalone entry point releases process-wide shared resources after `readTemperature()` returns or fails, even after a discovery failure. Do not release them from a component while another Milo client or server still uses them.
 
 ## Failures and next operations
 
-The common failures are:
+Common failures:
 
 | Result | Cause and action |
 | --- | --- |
 | `Bad_ConnectionRejected` | The server is stopped or the address refuses the connection. Start FirstServer and check its bind log. |
-| `Bad_TcpEndpointUrlInvalid` naming `/wiki/discovery` | The selector requires the advertised `127.0.0.1` URL exactly. Passing `localhost` does not match. `create()` retries discovery at a URL ending in `/discovery`; that retry error can hide the original selection error. Use the URL printed by FirstServer. A different OPC UA server on the port, such as ExampleServer, can report the same status. If you tried to start FirstServer, check its output for `Failed to bind endpoint`; that warning means FirstServer did not start. The server logs an ERROR for the rejected Hello. |
+| `Bad_TcpEndpointUrlInvalid` naming `/wiki/discovery` | The selector requires the advertised `127.0.0.1` URL exactly, so `localhost` does not match. `create()` retries discovery at a URL ending in `/discovery`, and that error can hide the original selection error. The server logs an ERROR for the rejected Hello. Use the URL printed by FirstServer. A different OPC UA server on the port, such as ExampleServer, can report the same status. If you tried to start FirstServer, check its output for `Failed to bind endpoint`, which means FirstServer did not start. |
 | `IllegalStateException: Server does not expose the tutorial namespace` | The endpoint serves a different model. Resolve the intended namespace URI rather than substituting index 0. |
-| `IllegalStateException: Read failed` with a non-Good status | The sample is unusable. An unknown NodeId returns `Bad_NodeIdUnknown`; an unavailable source can return `Bad_OutOfService`. |
+| `IllegalStateException: Read failed` with a non-Good status | The sample is unusable. An unknown NodeId returns `Bad_NodeIdUnknown`. An unavailable source can return `Bad_OutOfService`. |
 | `IllegalStateException: Expected a Double` | The value has a different Java type from the tutorial's OPC UA Double. Inspect the target model. |
 
 
-The example uses blocking calls to keep the sequence readable. Keep blocking operations off event-loop threads and latency-sensitive callbacks; [Connecting](Client-Connecting) shows asynchronous lifecycle use. [Reading](Client-Reading) covers batch results and timestamps, and [Recovery and limits](Client-Recovery-and-Limits) covers reconnect and request sizing.
+The example uses blocking calls to keep the sequence readable. Keep blocking operations off event-loop threads and latency-sensitive callbacks. [Connecting](Client-Connecting) shows the asynchronous lifecycle. [Reading](Client-Reading) covers batch results and timestamps, and [Recovery and limits](Client-Recovery-and-Limits) covers reconnect and request sizing.
 
 ## Examples and reference
 
-Use [Browsing](Client-Browsing) to discover more Nodes, then [Writing](Client-Writing), [Subscriptions](Client-Subscriptions), and [Methods](Client-Methods). The broader [example learning path](Examples) also establishes demonstration trust for secured examples. Its server binds all interfaces, so follow its network-isolation guidance.
+Use [Browsing](Client-Browsing) to discover more Nodes, then [Writing](Client-Writing), [Subscriptions](Client-Subscriptions), and [Methods](Client-Methods). The broader [example learning path](Examples) also sets up demonstration trust for secured examples. Its server binds all interfaces, so follow its network-isolation guidance.
 
 - [ReadExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadExample.java)
 - [ClientExampleRunner](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ClientExampleRunner.java)

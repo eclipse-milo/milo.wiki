@@ -8,13 +8,18 @@ Create typed node trees from reusable declarations while controlling identity an
 
 ## Model prerequisites
 
-Load or construct the ObjectType/VariableType and its declaration hierarchy before instantiation. Supertypes contribute inherited declarations; `HasModellingRule` distinguishes Mandatory, Optional, and placeholder members. A generated Java node class represents model attributes and references, not an application driver. This API does not import NodeSet2 XML.
+Load or construct the ObjectType or VariableType and its declaration hierarchy first. Supertypes contribute inherited declarations. `HasModellingRule` distinguishes Mandatory, Optional, and placeholder members. A generated Java node class represents model attributes and references, not an application driver. This API does not import NodeSet2 XML.
 
-The `nodes.instantiation` package is experimental for one minor release. `NodeFactory` and the legacy factory package remain available with frozen behavior during their deprecation period. Check the [1.2 migration guide](Release-Notes-1.2.0) before changing a persisted model.
+The `nodes.instantiation` package is experimental for one minor release. `NodeFactory` and the legacy factory package remain available, with frozen behavior, during their deprecation period. Check the [1.2 migration guide](Release-Notes-1.2.0) before changing a persisted model.
 
 ## Request an instance
 
-Obtain `NodeInstantiator` from `server.getNodeInstantiator()`. This fragment creates a FolderType Object under Objects. `nodeManager` belongs to a started managed namespace; `folderId` and `folderName` use that namespace's registered index. Import `InstantiationRequest` and `InstantiationResult` from `org.eclipse.milo.opcua.sdk.server.nodes.instantiation`, `UaObjectNode` from `org.eclipse.milo.opcua.sdk.server.nodes`, `NodeIds` from `org.eclipse.milo.opcua.stack.core`, and `LocalizedText` from `org.eclipse.milo.opcua.stack.core.types.builtin`.
+Obtain `NodeInstantiator` from `server.getNodeInstantiator()`. This fragment creates a FolderType Object under Objects. `nodeManager` belongs to a started managed namespace, and `folderId` and `folderName` use that namespace's registered index. Imports:
+
+- `InstantiationRequest` and `InstantiationResult` from `org.eclipse.milo.opcua.sdk.server.nodes.instantiation`
+- `UaObjectNode` from `org.eclipse.milo.opcua.sdk.server.nodes`
+- `NodeIds` from `org.eclipse.milo.opcua.stack.core`
+- `LocalizedText` from `org.eclipse.milo.opcua.stack.core.types.builtin`
 
 ```java
 InstantiationRequest<UaObjectNode> request =
@@ -28,39 +33,47 @@ InstantiationRequest<UaObjectNode> request =
 InstantiationResult<UaObjectNode> result = server.getNodeInstantiator().instantiate(request);
 ```
 
-The result's typed `root()` is already stored with its planned references. Clients can browse the folder and read its DisplayName. A conflicting NodeId is rejected by the default conflict policy. Retain `result` and call `result.deleteCreated()` when this model instance is retired. It owns recorded additions and does not delete reused nodes or replacements installed later under the same identifiers.
+The result's typed `root()` is already stored with its planned references, so clients can browse the folder and read its DisplayName. The default conflict policy rejects a conflicting NodeId.
+
+Retain `result` and call `result.deleteCreated()` when this model instance is retired. The result owns only its recorded additions. It does not delete reused nodes or replacements installed later under the same identifiers.
 
 ## Select members and identities
 
 | Requirement | Request API and responsibility |
 | --- | --- |
-| Include a specific optional | `includeOptional(BrowsePath)` uses a full path of QualifiedNames; nested selection includes needed ancestors. |
-| Include all optionals | `includeAllOptionals()` includes optional Methods too; confirm the resulting public shape. |
+| Include a specific optional | `includeOptional(BrowsePath)` takes a full QualifiedName path. Nested selection includes needed ancestors. |
+| Include all optionals | `includeAllOptionals()` includes optional Methods too. Confirm the resulting public shape. |
 | Exclude an optional subtree | `excludeOptional(BrowsePath)` prunes its subtree. Mandatory members cannot be omitted. |
 | Pin an identity | `assignNodeId(path, id)` overrides strategy and default allocation. |
-| Derive identities | `nodeIdStrategy(...)` receives root, occurrence path, and declaration; produced IDs are collision-checked. |
-| Realize placeholders | `expandPlaceholder(...)` describes concrete occurrences; `forPlaceholder(...)` creates an additional realization against an existing instance. Choose supported concrete subtypes for abstract declarations. |
-| Configure behavior | `onNode(...)` attaches filters/initial state; `bindMethod(...)` installs Method handlers. |
+| Derive identities | `nodeIdStrategy(...)` receives root, occurrence path, and declaration. Produced IDs are collision-checked. |
+| Realize placeholders | `expandPlaceholder(...)` describes concrete occurrences. `forPlaceholder(...)` creates an additional realization against an existing instance. Choose supported concrete subtypes for abstract declarations. |
+| Configure behavior | `onNode(...)` attaches filters and initial state. `bindMethod(...)` installs Method handlers. |
 
-Use `org.eclipse.milo.opcua.sdk.server.nodes.instantiation.BrowsePath`, not the deprecated factory class with the same name. Placeholder occurrences need concrete browse names and unique NodeIds. They are not generated by guessing device inventory. Inspect skipped declarations and diagnostics rather than assuming the whole type was realized.
+Use `org.eclipse.milo.opcua.sdk.server.nodes.instantiation.BrowsePath`, not the deprecated factory class with the same name. Placeholder occurrences need concrete browse names and unique NodeIds. Milo does not guess them from device inventory. Inspect skipped declarations and diagnostics instead of assuming the whole type was realized.
 
-Methods are copied by default. If selecting shared realization, bind per Object through [MethodBindings](Server-Methods#shared-methods-and-lifetime). Include argument metadata and optional Methods deliberately.
+Methods are copied by default. With shared realization, bind per Object through [MethodBindings](Server-Methods#shared-methods-and-lifetime). Include argument metadata and optional Methods deliberately.
 
 ## Planning, applying, and ownership
 
-`describe(typeId)` returns a compiled structural model. `plan(request)` resolves selections, identities, collisions, and references without constructing nodes. `apply(plan)` materializes it; `instantiate(request)` performs both. Compilation reports structural problems with diagnostics rather than silently truncating inheritance. Plans and cached models are snapshots: coordinate model edits and invalidate the model cache before expecting a changed declaration tree.
+`describe(typeId)` returns a compiled structural model. `plan(request)` resolves selections, identities, collisions, and references without constructing nodes. `apply(plan)` materializes it, and `instantiate(request)` does both. Compilation reports structural problems as diagnostics instead of silently truncating inheritance.
 
-Hooks run within instantiation's staged workflow. Put declarative identity and attribute choices in the request and use hooks for behavior; do not use arbitrary external side effects as though rollback could undo them. The result reports diagnostics and the storage guarantee achieved. Built-in managers support atomic storage primitives; custom managers using emulated primitives provide best-effort behavior and require appropriate writer coordination.
+Plans and cached models are snapshots. Coordinate model edits, and invalidate the model cache before expecting a changed declaration tree.
 
-Keep application resources, Method binding lifetimes, and Condition registrations outside node-storage ownership. Stop those users before `deleteCreated()`. Cleanup and rollback check object identity so they preserve later replacement nodes. They do not terminate application threads.
+Hooks run inside instantiation's staged workflow. Put declarative identity and attribute choices in the request, and use hooks for behavior. Do not rely on rollback to undo arbitrary external side effects.
+
+The result reports diagnostics and the storage guarantee achieved. Built-in managers support atomic storage primitives. Custom managers using emulated primitives give best-effort behavior and require appropriate writer coordination.
+
+Keep application resources, Method binding lifetimes, and Condition registrations outside node-storage ownership. Stop those users before `deleteCreated()`. Cleanup and rollback check object identity, so they preserve later replacement nodes. They do not terminate application threads.
 
 ## Migrating NodeFactory users
 
-Audit every persisted root and member NodeId before switching. New default derivation escapes backslashes, slashes, and colons in names and String roots. It marks non-String roots and String roots that mimic type markers. These rules can change descendant identities even when the root is unchanged. `legacyPathStrings()` preserves the old unescaped path-string formula for unpinned/default-derived members. `assignNodeId(...)` or a deliberate strategy handles existing pinned identities.
+Audit every persisted root and member NodeId before switching. The new default derivation escapes backslashes, slashes, and colons in names and String roots. It marks non-String roots and String roots that mimic type markers. These rules can change descendant identities even when the root is unchanged.
 
-The new engine copies `MinimumSamplingInterval`, `Historizing`, `AccessLevelEx`, `RolePermissions`, `UserRolePermissions`, and `AccessRestrictions` from declarations; the legacy factory left these unset or unrestricted in several paths. An existing declaration can therefore change instance sampling or access behavior after migration. Re-test Reads, Writes, Calls, Browse, and subscriptions for every intended role and channel policy.
+`legacyPathStrings()` preserves the old unescaped path-string formula for unpinned, default-derived members. Handle existing pinned identities with `assignNodeId(...)` or a deliberate strategy.
 
-Replace post-creation identity changes with request identity and parent placement. Replace optional callbacks with path selection, and post-creation deletion with request-time exclusion. Compare optional Method shape and placeholder realization, not just the root's class. Retain and close the new result instead of guessing which nodes were created. Migrate a test model first and verify client browsing, calls, persisted identifiers, and cleanup; the [1.2 migration guide](Release-Notes-1.2.0#legacy-node-factories) records additional behavior changes.
+The new engine copies `MinimumSamplingInterval`, `Historizing`, `AccessLevelEx`, `RolePermissions`, `UserRolePermissions`, and `AccessRestrictions` from declarations. In several paths, the legacy factory left these unset or unrestricted. An existing declaration can therefore change instance sampling or access behavior after migration. Re-test Reads, Writes, Calls, Browse, and subscriptions for every intended role and channel policy.
+
+Replace post-creation identity changes with request identity and parent placement. Replace optional callbacks with path selection, and post-creation deletion with request-time exclusion. Compare optional Method shape and placeholder realization, not just the root's class. Retain the new result and clean up with `deleteCreated()` instead of guessing which nodes were created. Migrate a test model first, and verify client browsing, calls, persisted identifiers, and cleanup. The [1.2 migration guide](Release-Notes-1.2.0#legacy-node-factories) records additional behavior changes.
 
 ## Examples and reference
 

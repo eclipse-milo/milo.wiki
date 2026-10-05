@@ -8,31 +8,53 @@ Keep recovery separate from deciding whether an application operation is safe to
 
 ## Recover connections, Sessions, and subscriptions
 
-The transport reconnect loop reestablishes transport and SecureChannel connectivity. The client attempts to reactivate its existing Session on the new channel; if that is not possible it creates a Session and attempts subscription transfer. These are distinct stages. A new TCP connection does not prove authentication, Session activation, or notification delivery has recovered.
+Recovery has distinct stages:
 
-Observe Session changes with `addSessionActivityListener(...)` and `onSessionActive`/`onSessionInactive`; these do not prove notification continuity. `setKeepAliveInterval(...)`, `setKeepAliveTimeout(...)`, and `setKeepAliveFailuresAllowed(...)` control loss detection (defaults 5,000 ms, 5,000 ms, and 1). Retain desired subscriptions and observe their listeners. `onTransferFailed` and a `Bad_Timeout` from `onStatusChanged` reset the Subscription's server state; the application recreates it and synchronizes desired items. Rebuild triggering links that depend on server-assigned IDs. A notification-data-loss callback means Republish could not recover all missing data. Decide whether to reconcile from current values, backfill history, or mark an explicit gap.
+1. The transport reconnect loop reestablishes the transport and SecureChannel.
+2. The client tries to reactivate its existing Session on the new channel.
+3. If that fails, the client creates a Session and tries to transfer subscriptions.
 
-Do not assume every in-flight request is replayed, or that a lost response means the server did not execute an operation. Retries of writes and methods require an application-specific decision about side effects and duplicate execution. Serialize recovery work with application shutdown; a background reconnect handler must not recreate subscriptions after the application decided to stop.
+A new TCP connection does not prove authentication, Session activation, or notification delivery has recovered.
+
+Observe Session changes with `addSessionActivityListener(...)` (`onSessionActive` and `onSessionInactive`). They do not prove notification continuity. These settings control connection-loss detection:
+
+- `setKeepAliveInterval(...)`, default 5,000 ms
+- `setKeepAliveTimeout(...)`, default 5,000 ms
+- `setKeepAliveFailuresAllowed(...)`, default 1
+
+Retain desired subscriptions and observe their listeners. `onTransferFailed` and a `Bad_Timeout` from `onStatusChanged` reset the Subscription's server state. The application then recreates it, synchronizes desired items, and rebuilds triggering links that depend on server-assigned IDs. A notification-data-loss callback means Republish could not recover all missing data. Decide whether to reconcile from current values, backfill history, or mark an explicit gap.
+
+Do not assume every in-flight request is replayed. A lost response does not mean the server skipped the operation. Retrying a write or method call needs an application-specific decision about side effects and duplicate execution. Serialize recovery with shutdown so a background reconnect handler cannot recreate subscriptions after the application decides to stop.
 
 ## Refresh an endpoint after certificate rotation
 
-The URL/discovery factory installs an `EndpointResolver`; manually assembled client configuration can supply one with `setEndpointResolver(...)`. A resolver rediscovers and reselects an endpoint after a qualifying SecureChannel establishment failure on a secured endpoint. Plain TCP connection and Hello/Acknowledge failures do not trigger certificate rediscovery.
+The URL-based discovery factory installs an `EndpointResolver`. A manually assembled configuration can supply one with `setEndpointResolver(...)`. After a qualifying SecureChannel establishment failure on a secured endpoint, the resolver rediscovers and reselects an endpoint. Plain TCP connection and Hello/Acknowledge failures do not trigger certificate rediscovery.
 
-A refreshed endpoint must preserve selected URL, server application URI, transport, policy, mode, and user-token policies. Keep the original unmodified discovery list alongside the selected endpoint. Apply any host override inside the endpoint selection function so every refresh selects the same overridden URL; see [address configuration](Client-Connecting#configure-addresses-and-timeouts). Only a newly advertised server certificate is expected to change. Discovery is unauthenticated, so a refresh cannot downgrade the endpoint or grant trust to a new certificate.
+A refreshed endpoint must keep the selected URL, server application URI, transport, security policy and mode, and user-token policies. Only a newly advertised server certificate is expected to change. Keep the unmodified discovery list alongside the selected endpoint. Apply any host override inside the endpoint selection function, so every refresh selects the same overridden URL. See [address configuration](Client-Connecting#configure-addresses-and-timeouts).
 
-Resolution is bounded by timeout and cooldown, with at most one in flight. Custom resolvers must return promptly, support cancellation, and release their resources. Disconnect cancels outstanding resolution and ignores late results. Existing SecureChannels and Sessions retain their established certificate bindings; a new channel alone does not rewrite them. Trust-list updates and certificate rollout are application/provisioning responsibilities.
+Discovery is unauthenticated, so a refresh cannot downgrade the endpoint or grant trust to a new certificate.
+
+A timeout and a cooldown bound resolution, and at most one resolution runs at a time. Custom resolvers must return promptly, support cancellation, and release their resources. Disconnect cancels an outstanding resolution and ignores late results.
+
+Existing SecureChannels and Sessions keep their established certificate bindings. A new channel alone does not rewrite them. The application and its provisioning process own trust-list updates and certificate rollout.
 
 ## Timeouts and operation-limit overrides
 
-Configure request deadlines, transport connect/handshake timeouts, and application wait budgets according to the operation and failure response you need. An application deadline is not server-side cancellation. Record the stage and OPC UA status before retrying.
+Choose request deadlines, transport connect and handshake timeouts, and application wait budgets to fit each operation and its failure handling. An application deadline does not cancel server-side work. Record the stage and OPC UA status before retrying.
 
-`client.getOperationLimits()` reads and caches limits per Session activation. `setOperationLimitOverrides(Map<OperationLimit, UInteger>)` lets configuration clamp an advertised limit or supply a missing one. A zero override leaves the advertised value unchanged. With two nonzero values, the smaller wins; a server value of zero means no advertised limit. SDK consumers that partition operations, such as type discovery and MonitoredItem batching, use these effective limits.
+`client.getOperationLimits()` reads and caches limits per Session activation. `setOperationLimitOverrides(Map<OperationLimit, UInteger>)` lets configuration clamp an advertised limit or supply a missing one. The effective limit follows these rules:
 
-The bulk service methods on `OpcUaClient` do not partition arbitrary input lists. Applications must partition their own Read, Write, Call, and other batches and preserve per-operation results. Overrides change local request sizing, not the server's capacity or advertised limits.
+- A zero override leaves the advertised value unchanged.
+- A server value of zero means no advertised limit.
+- With two nonzero values, the smaller wins.
+
+SDK consumers that partition operations, such as type discovery and MonitoredItem batching, use these effective limits.
+
+The bulk service methods on `OpcUaClient` do not partition arbitrary input lists. Applications must partition their own Read, Write, Call, and other batches and keep each operation's result. Overrides change local request sizing, not the server's capacity or advertised limits.
 
 ## Partition application reads
 
-This helper bounds a Read by both an application-selected cap and a nonzero effective `MaxNodesPerRead`. It retains bad per-node `DataValue` results in order rather than aborting a partially successful batch. Its caller must inspect their status. An empty input sends no Read for the requested nodes. The preceding limits lookup can still read the server's OperationLimits on first use after Session activation or a cache reset, and that lookup can fail.
+This helper caps each Read at the smaller of an application-selected size and a nonzero effective `MaxNodesPerRead`. It keeps bad per-node `DataValue` results in order instead of aborting a partially successful batch, so the caller must inspect each status. An empty input sends no Read for the requested nodes. The limits lookup before the loop can still read the server's OperationLimits on first use after Session activation or a cache reset, and can fail.
 
 ```java
 static List<DataValue> readInBatches(OpcUaClient client, List<NodeId> nodeIds, int maxBatchSize)
@@ -60,13 +82,19 @@ static List<DataValue> readInBatches(OpcUaClient client, List<NodeId> nodeIds, i
 }
 ```
 
-The local fixtures use one-node batches and verify the original order across a Good value, an unknown node, and a DateTime value. A server advertising MaxNodesPerRead=1 constrains a caller cap of 10; an unpartitioned three-node Read fails with `Bad_TooManyOperations`. The helper rejects a nonpositive application cap. A service failure throws and does not return a partial list; a production importer that must retain already completed batches should process each completed batch durably before continuing.
+Against a server that advertises MaxNodesPerRead=1, a caller cap of 10 still produces one-node batches, while an unpartitioned three-node Read fails with `Bad_TooManyOperations`.
 
-Node-count limits do not cover every resource. Large arrays, structures, diagnostics, and event fields can exceed message size or memory budgets even in a one-node request. Bound bytes, outstanding futures, continuation points, and queued notifications separately. Reducing a request after `Bad_TooManyOperations` or encoding-size errors can help, but retries of writes/methods must still account for unknown execution outcomes.
+The helper rejects a nonpositive cap. A service failure throws and returns no partial list. A production importer that must keep completed batches should process each one durably before continuing.
+
+Node-count limits do not cover every resource. Large arrays, structures, diagnostics, and event fields can exceed message size or memory budgets even in a one-node request. Bound bytes, outstanding futures, continuation points, and queued notifications separately. Shrinking a request after `Bad_TooManyOperations` or an encoding-size error can help.
 
 ## Stop deliberately
 
-A failed initial `connect()` or `connectAsync()` still starts background recovery. Call `disconnect()` or `disconnectAsync()` even after that failure to stop retrying. Delete subscriptions where reachable, then disconnect the client. Cancel application retry tasks, close custom resolver resources, and stop application-owned executors and stores after their users have stopped. Keep evidence of partial failures and dropped data; reconnection does not establish historical completeness or external device state.
+A failed initial `connect()` or `connectAsync()` still starts background recovery. Call `disconnect()` or `disconnectAsync()` even after that failure to stop retrying.
+
+Delete subscriptions where reachable, then disconnect the client. Cancel application retry tasks and close custom resolver resources. Stop application-owned executors and stores only after their users have stopped.
+
+Record partial failures and dropped data. Reconnection does not establish historical completeness or external device state.
 
 ## Examples and reference
 

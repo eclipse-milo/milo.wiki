@@ -2,17 +2,16 @@
 
 Build an OPC UA client with `OpcUaClient`. This guide targets **1.2.0-SNAPSHOT** on Java 17,
 using source baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e). Start with [Getting started](Getting-Started)
-and [Your first client](First-Client), then choose the task below.
+and [Your first client](First-Client), then choose a task below.
 
 Use the high-level client for Session lifecycle and subscriptions, AddressSpace wrappers for
-model-oriented access, or the service methods when you need complete result detail. Applications
-own endpoint and trust policy, operation retry decisions, data quality handling, and shutdown of
-the resources they supply. A successful connection does not imply every requested operation is
+model-oriented access, or the service methods when you need complete result detail. Your
+application owns endpoint and trust policy, retry decisions, data quality handling, and shutdown of
+the resources it supplies. A successful connection does not mean every requested operation is
 supported or authorized.
 
-Applications upgrading from 1.1.7 should also read the [1.2 migration guide](Release-Notes-1.2.0).
-This guide uses APIs introduced in 1.0, including `OpcUaSubscription`, blocking `connect()`,
-and `NodeIds`. These are not 1.2 changes.
+When upgrading from 1.1.7, also read the [1.2 migration guide](Release-Notes-1.2.0). This guide
+uses `OpcUaSubscription`, blocking `connect()`, and `NodeIds`, which date from 1.0, not 1.2.
 
 <a id="discovery"></a>
 <a id="configuration"></a>
@@ -22,9 +21,9 @@ and `NodeIds`. These are not 1.2 changes.
 
 ## Connecting
 
-[Connecting](Client-Connecting) covers discovery, endpoint/host selection, configuration,
-anonymous/username/certificate identities, bounded connection workflows, and shutdown. Use
-[Your first client](First-Client) for a complete starting program.
+[Connecting](Client-Connecting) covers discovery, endpoint and host selection, configuration,
+identities (anonymous, username, and certificate), bounded connection workflows, and shutdown.
+[Your first client](First-Client) is a complete starting program.
 
 <a id="x509-certificate"></a>
 
@@ -36,8 +35,9 @@ policy compatibility, and ownership.
 
 ## Browsing
 
-[Browsing](Client-Browsing) covers AddressSpace/UaNode helpers, reference filters, service-level
-paging and cleanup, and browse-path translation. Keep namespace URIs and qualified names intact.
+[Browsing](Client-Browsing) covers AddressSpace and UaNode helpers, reference filters,
+service-level paging and cleanup, and browse-path translation. Keep namespace URIs and qualified
+names intact.
 
 ## Reading
 
@@ -51,7 +51,7 @@ partial success, and retries when an operation's outcome is uncertain.
 
 ## Methods
 
-[Calling methods](Client-Methods) explains ObjectId/MethodId binding, argument signatures,
+[Calling methods](Client-Methods) explains ObjectId and MethodId binding, argument signatures,
 typed helpers, service and method status, output decoding, and per-argument errors.
 
 <a id="managedsubscription"></a>
@@ -64,7 +64,7 @@ typed helpers, service and method status, output decoding, and per-argument erro
 [Subscriptions](Client-Subscriptions) uses `OpcUaSubscription` and `OpcUaMonitoredItem` for data
 and event notifications. It covers desired items and synchronization, revised parameters,
 listeners, event filters, triggering, recovery, and deletion. The legacy anchors above remain as
-landing links; old managed-subscription examples are not the API taught by this guide.
+landing links. This guide does not teach the old managed-subscription API.
 
 <a id="attributes"></a>
 <a id="refresh"></a>
@@ -78,14 +78,14 @@ writes.
 
 ## Further topics
 
-- [Recovery and limits](Client-Recovery-and-Limits): reconnect, Session/subscription recovery,
+- [Recovery and limits](Client-Recovery-and-Limits): reconnect, Session and subscription recovery,
   certificate refresh, request sizing, and partial outcomes.
-- [Historical access](Client-Historical-Access): request modes, quality/timestamps, page decoding,
-  continuation ownership, and unsupported operations.
+- [Historical access](Client-Historical-Access): request modes, quality and timestamps, page
+  decoding, continuation ownership, and unsupported operations.
 - [Data types](Data-Types): Variant, ExtensionObject, structures, and dynamic model discovery.
 - [Reverse Connect](Reverse-Connect): server-initiated TCP establishment and connection ownership.
   Use forward OPC TCP for ECC or RSA-DH Sessions at this baseline.
-- [GDS client](GDS-Client): discovery and application certificate/trust management workflows.
+- [GDS client](GDS-Client): discovery, application certificate, and trust management workflows.
 - [Alias Names](Alias-Names): discovering named aliases and resolving targets.
 - [Examples](Examples): runnable entry points and their prerequisites.
 - [Troubleshooting](Troubleshooting): collecting concrete failure evidence.
