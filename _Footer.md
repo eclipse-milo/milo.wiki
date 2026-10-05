@@ -1,3 +1,2 @@
-User guide for Milo **1.2.0-SNAPSHOT**, in progress. Topic outlines and source links were prepared
-against [d10a0122d](https://github.com/eclipse-milo/milo/tree/d10a0122da823b81918de4c4109da517634575f8) on 2026-10-04.
+User guide for **Milo 1.2.0-SNAPSHOT** at source [7faaf4f05](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e), 2026-10-04. Snapshot builds can change after this baseline.
 [Home](Home) · [Examples](Examples) · [Release notes](Release-Notes)

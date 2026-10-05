@@ -1,7 +1,8 @@
+> Applies to Milo **1.2.0-SNAPSHOT**. Source baseline [7faaf4f05](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e), 2026-10-04.
+
 <a id="reference"></a>
 
-Shared topics and lookup material for the client and server SDKs. The pages below are outlines
-for **1.2.0-SNAPSHOT** with links to existing guides and source.
+Shared topics and lookup material for the client and server SDKs. Start with [Getting started](Getting-Started) for dependencies and the [Examples](Examples) learning paths for complete programs. Use the pages below when you need a type mapping, configuration rule, feature workflow, or operational diagnosis.
 
 ## Values and configuration
 
@@ -31,9 +32,9 @@ for **1.2.0-SNAPSHOT** with links to existing guides and source.
 
 ## API reference
 
-Use source Javadoc at the guide's recorded version while browsing the snapshot APIs:
+These links open source files at the guide's baseline commit. Read their Javadoc comments for API details:
 
-- [OpcUaClient](https://github.com/eclipse-milo/milo/blob/d10a0122da823b81918de4c4109da517634575f8/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
-- [OpcUaServer](https://github.com/eclipse-milo/milo/blob/d10a0122da823b81918de4c4109da517634575f8/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
+- [OpcUaClient](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
+- [OpcUaServer](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
 
 Executable examples live in the source repository. [Examples](Examples) provides a topic index.
