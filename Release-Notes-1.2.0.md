@@ -1,13 +1,12 @@
 <a id="milo-120-feature-and-migration-guide"></a>
 
-This guide covers upgrading from Milo 1.1.7 to **1.2.0-SNAPSHOT** on Java 17. It has two
+This guide covers upgrading from Milo 1.1.x to **1.2.0-SNAPSHOT** on Java 17. It has two
 parts: the significant new features in 1.2.0, and the changes that may require code changes in
-your application. Changes already released in 1.1.7 are not repeated here.
+your application. Changes already released in 1.1.x are not repeated here.
 
 The guide describes `integration/1.2` at
 [`7faaf4f0516ca3f286c4205c0250a40cc190b11e`](https://github.com/eclipse-milo/milo/commit/7faaf4f0516ca3f286c4205c0250a40cc190b11e)
-(2026-10-04). The comparison baseline is the `v1.1.7` tag. This is snapshot documentation, not
-an announcement that 1.2.0 has been released.
+(2026-10-04). This is snapshot documentation, not an announcement that 1.2.0 has been released.
 
 Recompile applications and extensions against one consistent Milo version. 1.2.0 includes
 source and binary compatibility breaks.
@@ -40,7 +39,7 @@ at lowest precedence if it is absent. The other enhanced paths can use an unregi
 instance.
 
 `Aes256_Sha256_RsaPss` now works with the built-in JDK 17+ providers, without registering
-`BouncyCastleProvider`. Milo 1.1.7 required that registration for its SHA256withRSA/PSS implementation.
+`BouncyCastleProvider`. Milo 1.1.x required that registration for its SHA256withRSA/PSS implementation.
 
 See [Security policies](Security-Policies), the [stack security package][security-package], and the
 [client identity](#client-certificate-identity), [certificate group](#server-certificate-groups),
@@ -273,7 +272,7 @@ Applications must split them and preserve per-operation results.
 
 The type-tree fallback to one operation when a limit is unavailable predates 1.2. The legacy
 binary dictionary reader now uses 64 nodes per Read when the effective MaxNodesPerRead is zero or
-unavailable. Milo 1.1.7 used one when the advertised value was zero. See
+unavailable. Milo 1.1.x used one when the advertised value was zero. See
 [Recovery and limits](Client-Recovery-and-Limits).
 
 ## Changes that may require code changes
@@ -305,7 +304,7 @@ The `OpcUaClientConfig` builder no longer has separate `setKeyPair`, `setCertifi
 `setCertificateChain` methods. Use `setCertificateIdentity(keyPair, chain)`, passing the leaf
 certificate first, followed by any issuers. Keep your existing certificate validator.
 
-Before (Milo 1.1.7; given `endpoint`, `keyPair`, `chain`, `validator`, and an `applicationUri`
+Before (Milo 1.1.x; given `endpoint`, `keyPair`, `chain`, `validator`, and an `applicationUri`
 matching the certificate):
 
 ```java
@@ -342,13 +341,13 @@ Keep the material your application supplies, or call `client.getCertificateIdent
 It takes a `SecurityPolicyProfile`, returns `Optional<CertificateIdentity>`, and can throw `UaException`.
 
 `OpcUaClientConfig.getApplicationUri()` now returns `Optional<String>` holding only an explicitly
-configured URI. Milo 1.1.7 sent `urn:eclipse:milo:client:applicationUriNotConfigured` when none was
+configured URI. Milo 1.1.x sent `urn:eclipse:milo:client:applicationUriNotConfigured` when none was
 set. In 1.2 Milo uses the selected certificate's SAN URI, or on None connections the SAN URI shared
 by the group's identities. The same placeholder remains the fallback when no SAN URI is available.
 Call `setApplicationUri(...)` if server or GDS registrations depend on the prior value.
 `client.resolveApplicationUri(identity)` returns the effective URI.
 
-CreateSession now sends the configured client certificate chain. Milo 1.1.7 sent only its leaf.
+CreateSession now sends the configured client certificate chain. Milo 1.1.x sent only its leaf.
 
 On the `setCertificateIdentity` path, `build()` throws `IllegalArgumentException` for an empty
 chain, unsupported type, or key mismatch. A secured connection without a compatible identity fails
@@ -359,7 +358,7 @@ the stored type, so this inference check is not a general certificate-validation
 ### Server certificate groups
 
 `DefaultApplicationGroup` is removed. Use `DefaultCertificateGroup` in
-`org.eclipse.milo.opcua.stack.core.security`. In 1.1.7, group initialization created missing
+`org.eclipse.milo.opcua.stack.core.security`. In 1.1.x, group initialization created missing
 certificates, and the application already initialized and closed its trust and store resources.
 
 In 1.2, provisioning is explicit. Call `factory.createMissingCertificates(group)` before startup.
@@ -368,7 +367,7 @@ Existing entries are retained, and unreadable entries are not silently replaced.
 deprecated `RsaSha256CertificateFactory` inherits this method, so it can be retained while
 migrating.
 
-Before (Milo 1.1.7; given initialized `trust` and `store`, plus `factory`, `quarantine`, and
+Before (Milo 1.1.x; given initialized `trust` and `store`, plus `factory`, `quarantine`, and
 `validator`):
 
 ```java
@@ -388,13 +387,13 @@ var manager = new DefaultCertificateManager(group);
 The four-argument group constructor supports RSA SHA-256 only. Use the overload with a
 `List<NodeId>` of certificate types for others. The one-group manager constructor registers the
 group as the DefaultApplicationGroup. For additional groups, use `new DefaultCertificateManager()`
-and `addCertificateGroup(groupId, group)`. As in 1.1.7, close application-owned trust and persistent
+and `addCertificateGroup(groupId, group)`. As in 1.1.x, close application-owned trust and persistent
 store resources after the server stops. `KeyStoreCertificateStore` is closeable.
 `MemoryCertificateStore` holds no closeable resource.
 
 Custom implementations need these changes:
 
-| 1.1.7 API | 1.2.0 replacement |
+| 1.1.x API | 1.2.0 replacement |
 | --- | --- |
 | `CertificateGroup.getCertificateGroupId()` | Implement the new abstract `CertificateManager.getCertificateGroupId(group)`, returning `Optional<NodeId>` |
 | `CertificateGroup.getCertificateFactory()` | Keep the factory in application code |
@@ -413,7 +412,7 @@ override only the three-argument method still compile, but that override is bypa
 These built-in classes implement the four-argument overload directly. Move custom checks, such as
 certificate pinning, to that overload and pass the same profile when calling `super`.
 
-Fixed endpoint certificates remain supported. Unlike 1.1.7, the builder permits a secured endpoint
+Fixed endpoint certificates remain supported. Unlike 1.1.x, the builder permits a secured endpoint
 without a fixed certificate. The server selects an identity from the default group, or from an
 explicit `EndpointCertificateConfig`. As before, a secured policy requires Sign or SignAndEncrypt
 mode. An unsatisfied identity or provider requirement omits the endpoint with a warning, so verify
@@ -452,7 +451,7 @@ the first occurrence order. Do not use duplicate entries as application metadata
 
 File-based trust and quarantine stores now skip dot-prefixed files and subdirectories when
 loading certificates or CRLs. Keep active trust material in regular, non-hidden files. Files with
-other names continue to be decoded regardless of extension. As in 1.1.7, decode failures are
+other names continue to be decoded regardless of extension. As in 1.1.x, decode failures are
 logged and skipped.
 
 ### Certificate revocation checking
@@ -462,7 +461,7 @@ Revocation checking now uses the JDK's public PKIX revocation checker. Remove
 no longer needed. `ValidationCheck.REVOCATION` is deprecated for removal and has no effect.
 The checker uses CRLs only, with no OCSP fallback. JVM-wide `ocsp.*` properties do not configure it.
 
-| Configuration | 1.1.7 without `--add-opens` | 1.1.7 with `--add-opens`, and 1.2.0 |
+| Configuration | 1.1.x without `--add-opens` | 1.1.x with `--add-opens`, and 1.2.0 |
 | --- | --- | --- |
 | No revocation flags (the default) | Revoked peers and missing CRLs are accepted | Revoked peers are rejected; missing CRLs are tolerated |
 | `REVOCATION` only | Revoked peers and missing CRLs are rejected | Revoked peers are rejected; missing CRLs are tolerated |
@@ -470,14 +469,14 @@ The checker uses CRLs only, with no OCSP fallback. JVM-wide `ocsp.*` properties 
 | Both flags, or `ALL_OPTIONAL_CHECKS` | Revoked peers and missing CRLs are rejected | Revoked peers and missing CRLs are rejected |
 
 These rows describe CA-issued peers with otherwise valid trust paths. An applicable clear CRL
-permits validation in each case. Applications that already ran 1.1.7 with `--add-opens` keep the
+permits validation in each case. Applications that already ran 1.1.x with `--add-opens` keep the
 same behavior. `REVOCATION` becomes a no-op, and the JVM opening is no longer needed. The table
-was measured on Java 17, with the `--add-opens` column on a separate 1.1.7 JVM. The measurement
-did not include network CRL retrieval.
+was measured on Java 17, with the `--add-opens` column measured in a separate JVM for the
+1.1.x comparison. The measurement did not include network CRL retrieval.
 
 Check trust-list CRLs against peers you expect to accept. If an applicable CRL is unavailable
 locally, the JDK checker can fetch it from CRL distribution points, delaying validation and the
-handshake. 1.1.7 without the opening did not fetch these CRLs. Milo 1.2 explicitly installs a
+handshake. 1.1.x without the opening did not fetch these CRLs. Milo 1.2 explicitly installs a
 `PKIXRevocationChecker`, so `com.sun.security.enableCRLDP` cannot disable its fetching.
 On isolated networks, provision current issuer CRLs in the trust list.
 
@@ -496,7 +495,7 @@ validators or the public JDK PKIX APIs.
 `DefaultServerCertificateValidator` now masks `Bad_CertificateRevocationUnknown` and
 `Bad_CertificateIssuerRevocationUnknown` as `Bad_SecurityChecksFailed`. Untrusted and revoked
 certificates were already masked. Path-building failures retain `Bad_SecurityChecksFailed`,
-as in 1.1.7. The client validator retains the builder exception as the cause, but the server
+as in 1.1.x. The client validator retains the builder exception as the cause, but the server
 validator omits it. Update code that matches the newly masked revocation statuses.
 
 ### Endpoints and user token policies
@@ -512,7 +511,7 @@ Session reactivation decodes user tokens against the replacement channel's selec
 policies. Custom identity validators should use the Session's current endpoint rather than cache
 the endpoint from its first activation.
 
-As in 1.1.7, an unsecured channel without a configured None endpoint can only be used for
+As in 1.1.x, an unsecured channel without a configured None endpoint can only be used for
 discovery. Configure a None endpoint if you intend to allow unsecured sessions. The server may
 leave out an endpoint whose certificate or provider is unavailable, so check GetEndpoints output.
 
@@ -520,14 +519,14 @@ A None endpoint offering RSA-encrypted username tokens still needs a compatible 
 certificate. Provision it before advertising that token policy. New in 1.2, if no fixed certificate
 or `EndpointCertificateConfig` is set and the default group has no compatible identity, startup
 warns and still advertises the None endpoint without a certificate. An unsatisfied explicit
-`EndpointCertificateConfig` instead omits the endpoint. As in 1.1.7, a Milo client detects an
+`EndpointCertificateConfig` instead omits the endpoint. As in 1.1.x, a Milo client detects an
 absent certificate locally and fails with `Bad_ConfigurationError` before sending the token.
 
 New in 1.2, on secured channels a username token policy with an explicit non-None
 securityPolicyUri must use the channel's public-key family (RSA or ECC). Explicit None is exempt
 from the family rule.
 
-As in 1.1.7, an omitted URI inherits the channel policy, explicit None leaves the password
+As in 1.1.x, an omitted URI inherits the channel policy, explicit None leaves the password
 unencrypted at the token layer, and an omitted URI on a None endpoint has the same result. The
 password is exposed on a Sign-only or None channel in those cases. Choose SignAndEncrypt with
 certificate validation, or supply a chooser that requires a compatible encrypted username policy
@@ -539,7 +538,7 @@ The default chooser still selects the first policy offered to it, but 1.2 filter
 usable policies first. An explicit-None policy can still win over an encrypted one without a
 warning.
 
-As in 1.1.7, on a None endpoint only `UsernameProvider`'s own validator checks the certificate
+As in 1.1.x, on a None endpoint only `UsernameProvider`'s own validator checks the certificate
 used to encrypt the password. Pass a validating `CertificateValidator`, such as
 `DefaultClientCertificateValidator`. The provider still defaults to an insecure validator.
 Setting only the client configuration validator does not cover this token-encryption certificate
@@ -553,7 +552,7 @@ Certificate policy rather than the first Certificate policy. If none fits, it fa
 `Bad_IdentityTokenRejected`. It also stops sending unsigned X.509 tokens for None-resolved
 policies, which servers reject.
 
-As in 1.1.7, Milo has no built-in issued-token client provider. A server application can
+As in 1.1.x, Milo has no built-in issued-token client provider. A server application can
 override `AbstractIdentityValidator.validateIssuedIdentityToken`. Its default still rejects the
 token with `Bad_IdentityTokenInvalid`. In 1.2, that path does not apply
 `UserTokenSecurityPolicyRules`. The application must validate the issued-token policy,
@@ -588,7 +587,7 @@ Use `SelfSignedCertificateBuilder.forEccApplicationCertificate(...)` to create E
 
 ### Event routing
 
-In 1.1.7, namespace 0 registered its event items with the event notifier, and application
+In 1.1.x, namespace 0 registered its event items with the event notifier, and application
 namespaces had to register their own. Registered items received events without source-hierarchy
 scoping, while unregistered application items received nothing. In 1.2, the SDK registers event
 items across namespaces. Items outside the Server Object receive only events from their own node
@@ -603,9 +602,9 @@ sources with HasEventSource. Organizes and HasComponent alone do not establish e
 omitting old manual registration no longer suppresses delivery.
 
 Invalid select clauses now produce null fields, while valid selections can still be delivered.
-In 1.1.7 a failed select-clause validation suppressed the entire notification.
+In 1.1.x a failed select-clause validation suppressed the entire notification.
 
-ConditionRefresh markers and retained replay now target the requested Subscription. In 1.1.7 the
+ConditionRefresh markers and retained replay now target the requested Subscription. In 1.1.x the
 markers went to all registered items, including other Sessions. A target with no event items
 returns `Bad_NothingToDo`, and an overlapping refresh returns `Bad_RefreshInProgress`. See
 [Events](Server-Events), [Alarms and Conditions](Server-Alarms-and-Conditions), and the
@@ -634,7 +633,7 @@ invariants.
 `invokeResult` compiles but returns `Bad_NotImplemented` at runtime.
 
 Through `ManagedAddressSpace`, a modeled instance Method must be called with an instance ObjectId.
-Milo 1.1.7 allowed its ObjectType to reach the declaration handler. Milo 1.2 returns
+Milo 1.1.x allowed its ObjectType to reach the declaration handler. Milo 1.2 returns
 `Bad_MethodInvalid`, or `Bad_NodeIdInvalid` for Condition instance Methods. Type-level Methods
 without a ModellingRule remain callable. Overriding protected `getInvocationHandler(...)` without
 delegating to `super` also bypasses this validation, ConditionManager dispatch, and per-ObjectId
@@ -653,7 +652,7 @@ the handler returned by `super.getInvocationHandler(objectId)`.
 as before. When you migrate to the [node instantiator](#node-instantiation), preserve persisted
 NodeIds.
 
-Before (Milo 1.1.7; given `OpcUaServer server`, `ManagedAddressSpace space`, an existing `parentId`,
+Before (Milo 1.1.x; given `OpcUaServer server`, `ManagedAddressSpace space`, an existing `parentId`,
 `instanceId` (here a String ID `File:Example` in your namespace), and `browseName`):
 
 ```java
@@ -717,12 +716,12 @@ The [instantiation guide](Server-Types-and-Instantiation) maps the old callbacks
 ### Server lifecycle
 
 `AbstractLifecycle.startup()` now leaves the component STOPPED when `onStartup()` throws. In
-1.1.7 it stayed RUNNING. A later `shutdown()` does nothing, so release partially acquired
+1.1.x it stayed RUNNING. A later `shutdown()` does nothing, so release partially acquired
 resources inside `onStartup()` before throwing. `LifecycleManager`, including
 `ManagedNamespaceWithLifecycle` and `ManagedAddressSpaceWithLifecycle`, now shuts down the
 children that already started when a later child fails.
 
-`OpcUaServer` could not restart in 1.1.7 either, because repeated startup threw synchronously
+`OpcUaServer` could not restart in 1.1.x either, because repeated startup threw synchronously
 from its already-started EventFactory. In 1.2, repeated calls return the original startup future,
 even after failure or shutdown, and a failed startup rolls back acquired resources. A completed
 startup future therefore does not prove the server is still running. To restart, create a fresh
@@ -743,8 +742,8 @@ or `.createSessionCertificate()` for the advertised ByteString. Validators using
 ### Client API behavior
 
 Most generated blocking model-property writers now throw `UaException` for a non-Good operation
-status where their 1.1.7 counterparts discarded the returned status. The new GDS model has no
-1.1.7 counterpart.
+status where their 1.1.x counterparts discarded the returned status. The new GDS model has no
+1.1.x counterpart.
 
 At this source baseline, 23 generated methods with multiline signatures still discard status,
 including `ServerDiagnosticsTypeNode.writeServerDiagnosticsSummary(...)`. Use the asynchronous
@@ -755,7 +754,7 @@ Value. The
 shows a writer that enforces status, and [Writing](Client-Writing) describes caller choices.
 
 `SecureChannelHandshakeException` is a `UaException` that preserves the underlying status.
-Blocking `connect()` already wrapped its cause in 1.1.7, but the new handshake wrapper can move an
+Blocking `connect()` already wrapped its cause in 1.1.x, but the new handshake wrapper can move an
 original `UaServiceFaultException` one level deeper. Code using
 `getCause() instanceof UaServiceFaultException` should traverse the cause chain or use
 `UaException.extractStatusCode(...)`.
@@ -765,17 +764,17 @@ connection attempts. TCP transport `disconnect()` aborts an in-flight connection
 SDK `disconnectAsync()` now waits at most five seconds for Session closure before initiating
 transport disconnect. This bounds the Session-close phase, not the entire cleanup operation.
 
-`OpcUaClientConfig.copy(...)` now preserves the configured certificate validator. In 1.1.7 a
+`OpcUaClientConfig.copy(...)` now preserves the configured certificate validator. In 1.1.x a
 copied configuration lost it and could fall back to the insecure default validator.
 
-`UaNode.readWriteMask()` now reads the WriteMask attribute. In 1.1.7 it incorrectly read
+`UaNode.readWriteMask()` now reads the WriteMask attribute. In 1.1.x it incorrectly read
 UserWriteMask. Use `readUserWriteMask()` when the user-specific value is intended.
 
 ### Transport extensions
 
 OPC TCP connection limits are now checked on every inbound connection. The defaults remain 100
 per address and 10000 total. Gateways opening many connections from one address can see
-rejections earlier than in 1.1.7. Loopback remains exempt. Configure the shared rate-limit
+rejections earlier than in 1.1.x. Loopback remains exempt. Configure the shared rate-limit
 settings before first bind and verify actual capacity. See
 [Deployment](Deployment#deployment-verification).
 
@@ -805,7 +804,7 @@ evaluating it early and delegate through the matching `super` overload.
 
 Custom transport, service-request, and channel code needs these changes:
 
-| 1.1.7 API | 1.2.0 API |
+| 1.1.x API | 1.2.0 API |
 | --- | --- |
 | `ClientApplicationContext.getKeyPair/getCertificate/getCertificateChain` | Implement `Optional<CertificateIdentity> getCertificateIdentity(SecurityPolicyProfile) throws UaException`; return empty when there is no identity for the profile, and throw when selection fails |
 | `ServiceRequestContext` without endpoint access | Implement `Optional<EndpointDescription> getEndpoint()`; empty means discovery-only |
@@ -814,7 +813,7 @@ Custom transport, service-request, and channel code needs these changes:
 | `UascResponseHandler.handleChannelInactive()` | `handleChannelInactive(Channel)` |
 | Protected pending-request maps and `cancelRequestTimeout(long)` in `AbstractUascClientTransport` | `pendingRequests` is private with a new value type; `pendingTimeouts` and `cancelRequestTimeout` are removed. Use the base request and response path |
 | `ChunkEncoder.EncodedMessage(chunks, requestId)` | `EncodedMessage(chunks, requestId, signature)`; pass null when there is no signature |
-| `OpcTcpServerTransportConfigBuilder.setExecutor`, `OpcServerTransportConfig.getExecutor()`, `UascServerConfig.getExecutor()` | Removed, as 1.1.7 ignored them; use `OpcUaServerConfigBuilder.setExecutor` |
+| `OpcTcpServerTransportConfigBuilder.setExecutor`, `OpcServerTransportConfig.getExecutor()`, `UascServerConfig.getExecutor()` | Removed, as 1.1.x ignored them; use `OpcUaServerConfigBuilder.setExecutor` |
 | `UascServiceRequestHandler(UascServerConfig, ServerApplicationContext)` | `UascServiceRequestHandler(ServerApplicationContext)` |
 
 `ServerApplicationContext.selectEndpoint(...)` is a new default method. An override must return
@@ -839,10 +838,10 @@ JSON now follows the OPC UA 1.05 mapping, with the differences described in
 [Encodings](Encodings#current-json-representation). A JSON-native ExtensionObject places its
 fields inline beside `UaTypeId`. Binary and XML bodies remain opaque under `UaEncoding` and a
 base64 `UaBody`. XML bodies now use base64 UTF-8. JSON-native bodies already used the DataType ID
-in 1.1.7, while Binary and XML envelopes used their encoding ID. In 1.2 all three use the
+in 1.1.x, while Binary and XML envelopes used their encoding ID. In 1.2 all three use the
 DataType ID in their JSON envelope.
 
-A 1.1.7 DataValue nests its Variant under `Value`, whereas 1.2 places the type and value beside
+A 1.1.x DataValue nests its Variant under `Value`, whereas 1.2 places the type and value beside
 the status and timestamps. The old nested DataValue fails with `Bad_DecodingError`. A bare scalar
 Int32 Variant, such as the value 42, can still decode, but compatibility depends on its payload.
 
@@ -875,7 +874,7 @@ COMPACT writes numeric enum fields, and VERBOSE writes named enums as `Name_Valu
 VERBOSE also accepts enum names with numeric suffixes. VERBOSE now writes null arrays explicitly.
 
 Dynamic structure codecs now assign optional-field mask bits by declared optional-field position.
-Milo 1.1.7 incorrectly packed selected fields when an earlier optional field was absent. Union
+Milo 1.1.x incorrectly packed selected fields when an earlier optional field was absent. Union
 headers now use `SwitchField` rather than `SwitchValue`, and `JsonStructCodec` optional headers
 use `EncodingMask` rather than their old `SwitchField` name. These names affect XML and JSON wire
 data. `DynamicUnionType.UnionValue` can hold null. Re-test persisted optional structures and
@@ -892,7 +891,7 @@ MaxRecursionDepth defaults to 128 and bounds buffered containers and nested Exte
 Violations report `Bad_EncodingLimitsExceeded`.
 
 JSON QualifiedNames such as `2:Name` now decode to namespace index 2 and name `Name`. Milo
-1.1.7 treated the whole string as a namespace 0 name. Numeric indexes above 65535 fail with
+1.1.x treated the whole string as a namespace 0 name. Numeric indexes above 65535 fail with
 `Bad_DecodingError`.
 
 Custom codecs must use `UaEncoder.encodeEncodingMask` and `encodeSwitchField`, and the matching
@@ -922,9 +921,9 @@ For a Matrix inside a Binary Variant, empty values with zero or negative dimensi
 one-dimensional arrays. Nonempty values fail with `Bad_EncodingError` unless they have at least
 two dimensions and every dimension is positive.
 
-As in 1.1.7, Binary structure fields preserve nonnegative dimensions, but a zero dimension
+As in 1.1.x, Binary structure fields preserve nonnegative dimensions, but a zero dimension
 suppresses all elements. A nonempty Matrix with dimensions `[4, 0]` decodes as empty. Also as in
-1.1.7, positive-dimension element-count validation in the Binary field encoder relies on a Java
+1.1.x, positive-dimension element-count validation in the Binary field encoder relies on a Java
 assertion, and a negative dimension can be written but fails field decoding with
 `Bad_DecodingError`. Enforce shape and count before encoding.
 
@@ -934,11 +933,11 @@ empty structure-field Matrix to a null Matrix, losing the original dimensions. S
 
 For compatible element types, server Method inputs and Variable writes now accept an empty
 one-dimensional array for a declared ValueRank of 2 or more. They restore an empty Matrix of
-that declared rank, with zero in each dimension. Milo 1.1.7 rejected that shape.
+that declared rank, with zero in each dimension. Milo 1.1.x rejected that shape.
 
 Direct Binary Matrix field decoding now returns `Matrix.ofNull()` rather than Java null. Test
 with `Matrix.isNull()` or `isNotNull()`. JSON and XML decoders already returned the null Matrix
-object in 1.1.7. Binary Matrix field encoders now accept Java null, which previously threw.
+object in 1.1.x. Binary Matrix field encoders now accept Java null, which previously threw.
 `Matrix.ofNull()` already wrote the null wire form. XML encoding of `Matrix.ofNull()` no longer
 throws. See [Data types](Data-Types#arrays-matrix-and-datavalue) and
 [Encodings](Encodings#limits-malformed-input-and-unsupported-combinations) for the Binary
@@ -966,10 +965,10 @@ unsigned magnitude is required. Floating-point conversion remains approximate.
 ### Diagnostics nodes
 
 Per-Session diagnostics Objects now follow ServerDiagnostics EnabledFlag, which defaults to
-false. A default 1.2 server therefore has no per-Session diagnostics Objects. Milo 1.1.7 always
+false. A default 1.2 server therefore has no per-Session diagnostics Objects. Milo 1.1.x always
 created them, but their values returned `Bad_NotReadable` while disabled. Enabling now creates
 Objects for existing Sessions and catches up each Session's SubscriptionDiagnosticsArray.
-Disabling removes the dynamic nodes. Array-element gating already existed in 1.1.7.
+Disabling removes the dynamic nodes. Array-element gating already existed in 1.1.x.
 
 Static diagnostics Variables remain and report `Bad_OutOfService` while disabled, replacing
 `Bad_NotReadable`. SessionDiagnostics and SessionSecurityDiagnostics arrays now reference the
@@ -988,7 +987,7 @@ constructors no longer take a NodeManager. See [Diagnostics](Diagnostics-and-Wir
 ### Sampling and read access
 
 Data-item creation now succeeds for `Bad_NotReadable` and `Bad_UserAccessDenied` read denials,
-then publishes the denial as the DataValue status (Part 4 §5.13.2.1). In 1.1.7 the default
+then publishes the denial as the DataValue status (Part 4 §5.13.2.1). In 1.1.x the default
 controller returned only `Bad_UserAccessDenied` for these access-bit checks, and `Bad_NotReadable`
 could come from a custom controller. Any other Denied status still fails data-item creation.
 Every Denied status fails event-item creation. NODE_UNKNOWN fails either kind of item with
@@ -1005,10 +1004,10 @@ for cached denial and restoration, and the
 for creation followed by both denial statuses.
 
 For Value Reads, the default controller now checks AccessLevel before UserAccessLevel and returns
-`Bad_NotReadable` if CurrentRead is absent. In 1.1.7 it checked only UserAccessLevel, so a Variable
+`Bad_NotReadable` if CurrentRead is absent. In 1.1.x it checked only UserAccessLevel, so a Variable
 whose AccessLevel denied reading could still return a value when UserAccessLevel allowed it.
 Monitored items now publish that node-level denial. For Value Writes, AccessLevel lacking
-CurrentWrite now gives `Bad_NotWritable` before UserAccessLevel is checked. Milo 1.1.7 checked the
+CurrentWrite now gives `Bad_NotWritable` before UserAccessLevel is checked. Milo 1.1.x checked the
 user bit first and left the node-level rejection to the node writer.
 
 `SubscriptionModel` remains a working deprecated adapter. Its old forwarding overrides replace
@@ -1030,7 +1029,7 @@ polled at least every 1 ms. This comparison requires MinimumSamplingInterval 0 (
 that permits 0). Variables default to -1 in both releases. For them, the subscription publishing
 interval replaces a 0 ms request before namespace revision.
 
-New-item sampling now uses a 100 ms debounce with a 500 ms maximum collection window. Milo 1.1.7
+New-item sampling now uses a 100 ms debounce with a 500 ms maximum collection window. Milo 1.1.x
 scheduled an immediate initial sample.
 
 A custom sampler can override protected `reviseSamplingInterval(ReadValueId,double)` to report
@@ -1042,7 +1041,7 @@ Direct AddressSpaces retaining SubscriptionModel keep its unbucketed intervals. 
 `AccessController`, `DefaultAccessController`, and AccessResult moved from `servicesets.impl`
 to `access`, so update imports. `getAccessController()` and `getAccessControlManager()` are final.
 Replace a server getter override with `OpcUaServerConfigBuilder.setAccessControllerFactory(...)`.
-The old override reached all 1.1.7 checks. In 1.2 the manager and cache retain their own
+The old override reached all 1.1.x checks. In 1.2 the manager and cache retain their own
 controller reference, so overriding a getter would not cover every check.
 
 Default sampling also calls the controller on sampling threads for each Session every cycle.
@@ -1057,7 +1056,7 @@ predicate, or a Session. Direct service checks do not use that cache.
 
 `checkReadAccess` now returns NODE_UNKNOWN for an unrecognized node instead of ALLOWED. Neither
 `isAllowed()` nor `isDenied()` is true. Ordinary service dispatch lets the address space provide
-its unknown-node result. An exhaustive switch over 1.1.7's already-sealed AccessResult fails to
+its unknown-node result. An exhaustive switch over 1.1.x's already-sealed AccessResult fails to
 compile until it handles the new NodeUnknown record.
 
 `DataItem.setReadAccessResult` has a no-op default, and `getReadAccessResult` returns ALLOWED by
@@ -1071,7 +1070,7 @@ Custom producers can use a `DataItemListener` (`OpcUaServer.addDataItemListener`
 endpoint listeners. Managed cache users also have ReadAccessListener. Refresh even while the
 device is quiet.
 
-`MonitoredDataItem.setValue` now drops values while Disabled. Milo 1.1.7 enqueued them. A new
+`MonitoredDataItem.setValue` now drops values while Disabled. Milo 1.1.x enqueued them. A new
 denial after a Session change clears values queued for the old Session through
 `setReadAccessResultAfterSessionChange(...)`. Ordinary application invalidation does not purge
 already queued values.
