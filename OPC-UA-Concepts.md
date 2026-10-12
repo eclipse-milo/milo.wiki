@@ -1,6 +1,6 @@
 <a id="opc-ua-concepts"></a>
 
-> Applies to Milo **1.2.0-SNAPSHOT**. Source baseline [7faaf4f05](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e), 2026-10-04.
+> Applies to Milo **1.2.0-RC1**. Source baseline [69cb25087](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2), 2026-10-12.
 
 An OPC UA server exposes its data as an address space, a graph of Nodes connected by references, and a client works with that address space through services such as Browse, Read, Write, and Call. Before you write code in the project from [Getting started](Getting-Started), this page explains the ideas the tutorials and the rest of the guide rely on. Its examples come from the thermostat you build next in [Your first server](First-Server). You do not need to implement the wire protocol to use Milo's SDKs.
 
@@ -67,8 +67,8 @@ Creating an item does not guarantee permission to read its value. Delete items a
 
 ## Examples and reference
 
-- [NodeId source and Javadoc](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/builtin/NodeId.java)
-- [DataValue source and Javadoc](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/builtin/DataValue.java)
+- [NodeId source and Javadoc](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/builtin/NodeId.java)
+- [DataValue source and Javadoc](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/builtin/DataValue.java)
 
 <a id="related-pages"></a>
 

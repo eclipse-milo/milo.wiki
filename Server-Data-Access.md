@@ -1,6 +1,6 @@
 <a id="server-data-access"></a>
 
-> Milo **1.2.0-SNAPSHOT**, Java 17. API baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e).
+> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
 
 The Setpoint built on [Address space](Server-Address-Space) accepts any Double, so a client can write `150.0` even though AdjustSetpoint stops at `100.0`. This page adds the missing range check, then explains how a Variable presents values, quality, and timestamps, and what clients see when a write fails.
 
@@ -12,7 +12,7 @@ A Variable's Value is a `DataValue`, which holds a `Variant`, a status code that
 
 Values reach a Variable by two paths, and the difference matters for validation. A client Write goes through the service path. The server authorizes it, the managed `AttributeWriter` checks it against the Variable's declaration, and then the node's attribute filter chain receives it through `writeAttribute` before storage. Server code that calls a node setter, such as `setpoint.setValue(...)`, goes through the chain's `setAttribute` instead. That call is not an authenticated client operation and skips the service write checks, so server code must honor the declaration and application policy itself.
 
-The `AttributeWriter` always checks the value's data type, but it checks rank and dimensions only when `ValueRank` is 1 or greater. A scalar Variable such as Setpoint gets no shape check, and neither does one declared ScalarOrOneDimension, Any, or OneOrMoreDimensions, so validate shape in a filter when it matters.
+The `AttributeWriter` checks the value's data type and its shape against `ValueRank` and `ArrayDimensions`. A scalar Variable such as Setpoint rejects an array or Matrix with `Bad_TypeMismatch`. Because the builder's default ValueRank is scalar, declare an array ValueRank on any Variable that should accept arrays. Any accepts every shape, so validate shape in a filter when an Any Variable needs a narrower rule. A written null value, including a null `Matrix`, passes only when `AllowNulls` permits it.
 
 You add behavior through the filter chain that each `UaNode` has. A filter can supply dynamic reads, validate writes, or expose per-Session effective attributes. Use `readAttribute` and `writeAttribute` when a failure must become a `UaException` status, because `getAttribute` and `setAttribute` also serve ordinary node access. Delegate attributes you do not handle to the next filter.
 
@@ -92,7 +92,7 @@ Read returns one `DataValue` per requested attribute, and Write one `StatusCode`
 | --- | --- | --- |
 | `Bad_NotWritable` | The Variable's `AccessLevel` lacks CurrentWrite, as on Temperature | Add CurrentWrite if the Variable should accept writes. |
 | `Bad_UserAccessDenied` | The Variable supports writes, but this Session may not write it | Check `UserAccessLevel` and the access policy for that user. |
-| `Bad_TypeMismatch` | The value's type does not match the DataType, its shape does not match a `ValueRank` of 1 or greater, or a filter rejected it | Send a value of the declared type and shape, such as a scalar `Double` for Setpoint. |
+| `Bad_TypeMismatch` | The value's type does not match the DataType, its shape does not match the ValueRank, or a filter rejected it | Send a value of the declared type and shape, such as a scalar `Double` for Setpoint. |
 | `Bad_OutOfRange` | An application filter rejected the value, as the Setpoint filter does outside 0 to 100 | Send a value inside the documented range. |
 | `Bad_CommunicationError` in a read value | The server has no current value from its source | Treat the value as unusable. |
 
@@ -102,14 +102,14 @@ Filters run on server worker threads, so keep them fast and thread-safe. Own dri
 
 ## Examples and reference
 
-- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
-- [Managed read and write implementation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ManagedAddressSpace.java)
-- [Write validation](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AttributeWriter.java)
-- [Attribute filter contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/filters/AttributeFilter.java)
-- [Typed and array Variables in ExampleNamespace](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java)
-- [Logging filter example](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AttributeLoggingFilter.java)
-- [Device integration](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)
+- [Managed read and write implementation](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ManagedAddressSpace.java)
+- [Write validation](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AttributeWriter.java)
+- [Attribute filter contract](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/filters/AttributeFilter.java)
+- [Typed and array Variables in ExampleNamespace](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java)
+- [Logging filter example](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AttributeLoggingFilter.java)
+- [Device integration](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)
 
 <a id="related-pages"></a>
 

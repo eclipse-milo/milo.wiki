@@ -1,13 +1,13 @@
 <a id="client-sdk"></a>
 
-> Milo **1.2.0-SNAPSHOT**, Java 17. Source baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e).
+> Milo **1.2.0-RC1**, Java 17. Source baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
 
 This guide shows how to build an OPC UA client with Milo's `OpcUaClient`. Start with
 [Getting started](Getting-Started) and [Your first client](First-Client), and keep the thermostat
 server from [Your first server](First-Server) running, because most examples in this guide use
 its Thermostat, Temperature, Setpoint, and AdjustSetpoint nodes.
 
-When upgrading from 1.1.7, also read the [1.2 migration guide](Release-Notes-1.2.0). This guide
+When upgrading from 1.1.x, also read the [1.2 migration guide](Release-Notes-1.2.0). This guide
 uses `OpcUaSubscription`, blocking `connect()`, and `NodeIds`, which date from 1.0, not 1.2.
 
 ## One client, one Session

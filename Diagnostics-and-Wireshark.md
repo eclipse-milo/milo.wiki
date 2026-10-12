@@ -1,6 +1,6 @@
 <a id="diagnostics-and-wireshark"></a>
 
-> Milo **1.2.0-SNAPSHOT**, Java 17. API baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e).
+> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
 
 When [Troubleshooting](Troubleshooting) points you to the boundary that failed but not to the cause, you need evidence from more than one place. This page gathers it from three sources, in the order you usually reach for them, without losing the context that connects them. You start with logs from both peers, then read the server's own diagnostics nodes, then decrypt a packet capture with a key log.
 
@@ -81,7 +81,7 @@ Changing the flag remotely and reading Session security diagnostics both need au
 
 `OpcUaServerConfigBuilder.setSessionSecurityDiagnosticsAccessMode(LEGACY)` lets every Session read security diagnostics and toggle EnabledFlag, subject to AccessRestrictions. That exposes other Sessions' user identities and client certificates, so prefer RESTRICTED mode with an authorized diagnostic identity.
 
-`SamplingIntervalDiagnosticsArray` is removed at startup and is not available. The [server diagnostics contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/objects/package-info.java) describe the role and lifecycle rules above. Diagnostics values start over with each server instance, so persist selected metrics externally if you need trends across restarts.
+`SamplingIntervalDiagnosticsArray` is removed at startup and is not available. The [server diagnostics contracts](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/objects/package-info.java) describe the role and lifecycle rules above. Diagnostics values start over with each server instance, so persist selected metrics externally if you need trends across restarts.
 
 ## Decrypt a capture with a key log
 
@@ -197,15 +197,15 @@ The source `KeyLogExample` prints key-log contents to the console as a demonstra
 
 ## Examples and reference
 
-The key-writer Javadoc and demonstration links below point to the corrected instructions in [an unmerged documentation PR](https://github.com/eclipse-milo/milo/pull/2094). Those instructions document the TShark preferences and port setting used above. The repository guide covers callback placement, key-log format, threading, and writer tests for contributors.
+The key-writer Javadoc and `KeyLogExample` linked below document the TShark preferences and port setting used above. The repository guide covers callback placement, key-log format, threading, and writer tests for contributors.
 
-- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
+- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
 
-- [Key writer contract](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/WiresharkKeyLogWriter.java)
-- [Security listener contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/SecurityKeysListener.java)
-- [Diagnostics authorization modes](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/SessionSecurityDiagnosticsAccessMode.java)
-- [Source key-log guide and contributor details](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/docs/features/wireshark-key-log.md)
-- [Demonstration KeyLogExample](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/KeyLogExample.java)
+- [Key writer contract](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/WiresharkKeyLogWriter.java)
+- [Security listener contract](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/SecurityKeysListener.java)
+- [Diagnostics authorization modes](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/SessionSecurityDiagnosticsAccessMode.java)
+- [Source key-log guide and contributor details](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/docs/features/wireshark-key-log.md)
+- [Demonstration KeyLogExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/KeyLogExample.java)
 
 <a id="related-pages"></a>
 

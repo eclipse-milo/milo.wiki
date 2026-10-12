@@ -1,12 +1,12 @@
 <a id="milo-120-feature-and-migration-guide"></a>
 
-This guide covers upgrading from Milo 1.1.x to **1.2.0-SNAPSHOT** on Java 17. It has two
+This guide covers upgrading from Milo 1.1.x to **1.2.0-RC1** on Java 17. It has two
 parts: the significant new features in 1.2.0, and the changes that may require code changes in
-your application. Changes already released in 1.1.x are not repeated here.
+your application. Changes already released in 1.1.x, through 1.1.8, are not repeated here.
 
-The guide describes `integration/1.2` at
-[`7faaf4f0516ca3f286c4205c0250a40cc190b11e`](https://github.com/eclipse-milo/milo/commit/7faaf4f0516ca3f286c4205c0250a40cc190b11e)
-(2026-10-04). This is snapshot documentation, not an announcement that 1.2.0 has been released.
+The guide describes the `v1.2.0-RC1` tag at
+[`69cb250878048b8b39ce7cde036f06c5617f31b2`](https://github.com/eclipse-milo/milo/commit/69cb250878048b8b39ce7cde036f06c5617f31b2)
+(2026-10-12). RC1 is a release candidate. The final 1.2.0 release may still change.
 
 Recompile applications and extensions against one consistent Milo version. 1.2.0 includes
 source and binary compatibility breaks.
@@ -196,7 +196,13 @@ completed normally. The participant that throws must clean up its own partial al
 `ManagedAddressSpace` owns a `SamplingManager`, with one `SamplingGroup` per supported interval.
 A driver supplies a group to batch device reads while retaining framework scheduling, membership,
 initial samples, and access refresh. `SamplingManagerConfig` controls bucketing, minimum interval,
-initial-sample debounce, and read-access policy.
+initial-sample debounce, read-access policy, and the executor that groups run on.
+
+Groups run on the server's executor by default. A sampler whose device reads block can move that
+work with `SamplingManagerConfig.withExecutor(...)`, such as a virtual thread per task on Java 21
+or later. The executor must run tasks on its own threads. The application owns it and shuts it down
+after the manager stops. Timers stay on the server's scheduled executor, and a rejected turn is
+logged and skipped until the group's next cycle.
 
 The default policy calls `AccessController` on sampling threads every cycle for each Session. A
 cached policy avoids repeated checks until invalidation. Controllers must now tolerate these
@@ -291,11 +297,12 @@ unavailable. Milo 1.1.x used one when the advertised value was zero. See
 | [Legacy node factories](#legacy-node-factories) | Servers using `NodeFactory` or `EventFactory` |
 | [Server lifecycle](#server-lifecycle) | Custom lifecycle components and code that invokes startup or shutdown repeatedly |
 | [Custom identity validators](#custom-identity-validators) | Servers with custom `IdentityValidator` implementations |
-| [Client API behavior](#client-api-behavior) | Clients using typed-node writers or inspecting connect failures |
+| [Attribute reads and writes](#attribute-reads-and-writes) | Servers with Variables that accept arrays but declare no array ValueRank; code that synchronizes on a node to group attribute changes |
+| [Client API behavior](#client-api-behavior) | Clients browsing, using typed-node writers, or inspecting connect failures |
 | [Transport extensions](#transport-extensions) | Custom transports, direct stack users, server transport configuration |
 | [Serialization](#serialization) | JSON and XML users; code that encodes, decodes, or persists Matrix values; custom codecs and data-type managers |
 | [Diagnostics nodes](#diagnostics-nodes) | Clients browsing per-Session diagnostics with default EnabledFlag, caching diagnostic NodeIds, or interpreting disabled status |
-| [Sampling and read access](#sampling-and-read-access) | Servers using `SubscriptionModel`, custom samplers or controllers; imports of the old access classes, `getAccessController` overrides and `checkReadAccess` callers; Variables without CurrentRead or CurrentWrite; clients matching access statuses or CreateMonitoredItems failures |
+| [Sampling and read access](#sampling-and-read-access) | Servers using `SubscriptionModel`, custom samplers or controllers; imports of the old access classes, `getAccessController` overrides, and `checkReadAccess` or `checkWriteAccess` callers; Variables without CurrentRead or CurrentWrite; clients matching access statuses or CreateMonitoredItems failures |
 | [Deprecations](#deprecations) | Users of deprecated APIs |
 
 ### Client certificate identity
@@ -319,7 +326,7 @@ var config =
         .build();
 ```
 
-After (Milo 1.2.0-SNAPSHOT):
+After (Milo 1.2.0-RC1):
 
 <!-- snippet: snippets/MigrationSnippets.java#client-identity -->
 ```java
@@ -375,7 +382,7 @@ var group = DefaultApplicationGroup.createAndInitialize(trust, store, factory, v
 var manager = new DefaultCertificateManager(quarantine, group);
 ```
 
-After (Milo 1.2.0-SNAPSHOT):
+After (Milo 1.2.0-RC1):
 
 <!-- snippet: snippets/MigrationSnippets.java#certificate-group -->
 ```java
@@ -604,11 +611,16 @@ omitting old manual registration no longer suppresses delivery.
 Invalid select clauses now produce null fields, while valid selections can still be delivered.
 In 1.1.x a failed select-clause validation suppressed the entire notification.
 
+Event filter conversions from Float to an integer type now round through double and check the
+target range, as Double conversions already did. Milo 1.1.x clamped Float values above
+`Integer.MAX_VALUE`, so a Float of 3e9 cast to Int64 or UInt32 gave 2147483647. It now gives
+3000000000, and a cast to Int32 out of range yields null instead of 2147483647.
+
 ConditionRefresh markers and retained replay now target the requested Subscription. In 1.1.x the
 markers went to all registered items, including other Sessions. A target with no event items
 returns `Bad_NothingToDo`, and an overlapping refresh returns `Bad_RefreshInProgress`. See
 [Events](Server-Events), [Alarms and Conditions](Server-Alarms-and-Conditions), and the
-[scope tests](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/events/EventRoutingTest.java).
+[scope tests](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/events/EventRoutingTest.java).
 
 ### Alias Method nodes
 
@@ -664,7 +676,7 @@ space.getNodeManager().addNode(node);
 node.addReference(new Reference(instanceId, NodeIds.Organizes, parentId.expanded(), false));
 ```
 
-After (Milo 1.2.0-SNAPSHOT; import
+After (Milo 1.2.0-RC1; import
 `org.eclipse.milo.opcua.sdk.server.nodes.instantiation.InstantiationRequest`):
 
 <!-- snippet: snippets/MigrationSnippets.java#node-factory -->
@@ -739,7 +751,44 @@ This returns a `SessionServerCertificate` record. Use `.certificate()` for its X
 or `.createSessionCertificate()` for the advertised ByteString. Validators using the SDK's
 `decryptTokenData(...)` already receive the corrected binding.
 
+### Attribute reads and writes
+
+A Write now checks the value's shape for every ValueRank. Milo 1.1.x checked shape only for
+ValueRank 1 or more, so an array or Matrix written to a Scalar Variable returned Good. Server code
+that cast the stored value to its scalar type then threw `ClassCastException`. These writes now
+fail with `Bad_TypeMismatch`. A Variable built without `setValueRank(...)` is Scalar, so declare
+an array ValueRank, such as OneDimension or ScalarOrOneDimension, on Variables that accept arrays.
+Any still accepts every shape. A ValueRank below -3 is not defined by Part 3 and now rejects every
+value.
+
+Writes through `AttributeWriter` now accept primitive arrays such as `int[]` wherever their boxed
+form is accepted. Milo 1.1.x rejected them with `Bad_TypeMismatch`, including client IndexRange
+Writes into a stored primitive array. A written `Matrix.ofNull()` is now treated as an empty
+Variant, so AllowNulls decides the result. An IndexRange Read or Write of a stored null Matrix
+returns `Bad_IndexRangeNoData`. In 1.1.x both cases threw `NullPointerException`, and the client
+request timed out without a response.
+
+`UaNode` and its subclasses no longer take the node's monitor to read an attribute. Each read
+still sees the value most recently set for that attribute. Writes still hold the monitor while
+`AttributeObserver`s run, but a concurrent reader can now see a new value before the observers
+have run. Code that holds a node's monitor while setting several attributes no longer keeps
+readers from seeing the intermediate state.
+
 ### Client API behavior
+
+`AddressSpace.browse`, `browseAsync`, `browseNodes`, and `browseNodesAsync`, and the `UaNode`
+methods that delegate to them, now fail with a `UaException` carrying the StatusCode of a Bad
+Browse or BrowseNext result. Milo 1.1.x returned the references collected so far. Browsing an
+unknown or deleted Node returned an empty list, and a Bad BrowseNext such as
+`Bad_ContinuationPointInvalid` returned the earlier pages as if they were the whole result. Code
+that treated an empty list as "nothing there" must now handle `Bad_NodeIdUnknown`. Uncertain
+pages now keep their references, and their ContinuationPoints are followed. These requests now go
+through `OpcUaClient.sendRequestAsync`, so `ServiceFaultListener`s see their faults.
+
+The client type tree builders and `LazyClientDataTypeTree` also fail on a Bad BrowseNext result
+instead of building a tree without the missing subtypes or encodings. `OpcUaClient.getDataTypeTree()`
+does not cache the failure, so the next call builds again. `LazyClientDataTypeTree` records a
+failed resolution and retries it after `clearFailedResolutions()`.
 
 Most generated blocking model-property writers now throw `UaException` for a non-Good operation
 status where their 1.1.x counterparts discarded the returned status. The new GDS model has no
@@ -750,7 +799,7 @@ including `ServerDiagnosticsTypeNode.writeServerDiagnosticsSummary(...)`. Use th
 property's returned `StatusCode` for explicit handling. `UaVariableNode.writeValue(...)` still
 has a different contract. It rejects Bad status but accepts Uncertain and updates its cached
 Value. The
-[generated-writer integration test](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/gds/GdsEncodingContractsTest.java)
+[generated-writer integration test](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/gds/GdsEncodingContractsTest.java)
 shows a writer that enforces status, and [Writing](Client-Writing) describes caller choices.
 
 `SecureChannelHandshakeException` is a `UaException` that preserves the underlying status.
@@ -774,9 +823,17 @@ UserWriteMask. Use `readUserWriteMask()` when the user-specific value is intende
 
 OPC TCP connection limits are now checked on every inbound connection. The defaults remain 100
 per address and 10000 total. Gateways opening many connections from one address can see
-rejections earlier than in 1.1.x. Loopback remains exempt. Configure the shared rate-limit
-settings before first bind and verify actual capacity. See
-[Deployment](Deployment#deployment-verification).
+rejections earlier than in 1.1.x. Loopback remains exempt. Verify actual capacity after changing
+the limits. See [Deployment](Deployment#deployment-verification).
+
+The limits can now be set without code, through the system properties
+`milo.stack.rateLimit.enabled`, `milo.stack.rateLimit.maxAttempts`, `milo.stack.rateLimit.windowMs`,
+`milo.stack.rateLimit.maxConnections`, and `milo.stack.rateLimit.maxConnectionsPerAddress`.
+Assigning the `Stack.ConnectionLimits` fields before the first bind still works and takes
+precedence. Integer values must be positive, and `enabled` accepts only `true` or `false`. Any
+other value is logged at WARN and the default is kept. `Stack.ConnectionLimits.HELLO_DEADLINE_MS`
+is deprecated because nothing reads it. Set the Hello deadline with
+`OpcTcpServerTransportConfigBuilder.setHelloDeadline(...)`.
 
 `ExecutionQueue` now runs queued work inline when its executor rejects dispatch. Callers using
 custom executors must allow for task work on the submitting thread during rejection.
@@ -962,6 +1019,12 @@ negative `Long.MIN_VALUE` operands without recursive overflow. Its float and dou
 avoid double rounding for values above `Long.MAX_VALUE`. Use `toBigInteger()` when an exact
 unsigned magnitude is required. Floating-point conversion remains approximate.
 
+`ULong.valueOf(String)` now throws `NumberFormatException` for every value above 2^64-1. Milo 1.1.x
+returned an unrelated number for some of them, such as 11553255926290448384 for
+30000000000000000000. The JSON decoder reads UInt64 through this method, so it now fails such input
+with `Bad_DecodingError`, as the XML decoder already did. Exception messages for other invalid
+strings changed.
+
 ### Diagnostics nodes
 
 Per-Session diagnostics Objects now follow ServerDiagnostics EnabledFlag, which defaults to
@@ -1000,7 +1063,7 @@ retains its old decision even after application permissions change.
 
 See the [Access control example](Server-Access-Control#permission-changes-and-cache-invalidation)
 for cached denial and restoration, and the
-[read-access tests](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/subscriptions/MonitoredItemReadAccessTest.java)
+[read-access tests](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/subscriptions/MonitoredItemReadAccessTest.java)
 for creation followed by both denial statuses.
 
 For Value Reads, the default controller now checks AccessLevel before UserAccessLevel and returns
@@ -1036,13 +1099,18 @@ A custom sampler can override protected `reviseSamplingInterval(ReadValueId,doub
 its own supported intervals. Returning 0 requires routing the item to its own push implementation.
 Direct AddressSpaces retaining SubscriptionModel keep its unbucketed intervals. See
 [Sampling migration](Server-Sampling#migration-and-cleanup) and the
-[interval tests](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/test/java/org/eclipse/milo/opcua/sdk/server/sampling/SamplingManagerTest.java).
+[interval tests](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/test/java/org/eclipse/milo/opcua/sdk/server/sampling/SamplingManagerTest.java).
 
 `AccessController`, `DefaultAccessController`, and AccessResult moved from `servicesets.impl`
 to `access`, so update imports. `getAccessController()` and `getAccessControlManager()` are final.
 Replace a server getter override with `OpcUaServerConfigBuilder.setAccessControllerFactory(...)`.
 The old override reached all 1.1.x checks. In 1.2 the manager and cache retain their own
 controller reference, so overriding a getter would not cover every check.
+
+`DefaultAccessController.checkWriteAccess` now returns an `IdentityHashMap`. Code that calls it
+directly must look up each result with the same `WriteValue` instance it passed in. An equal but
+different instance finds nothing, and equal WriteValues each get their own entry. Custom
+`AccessController` implementations are unaffected.
 
 Default sampling also calls the controller on sampling threads for each Session every cycle.
 Keep controllers and access-attribute filters fast, thread-safe, and free of recursive controller
@@ -1085,18 +1153,19 @@ The `OpcUaServerConfigImpl` canonical constructor adds both `reverseConnectTarge
 | `NodeFactory`, its callback, `InstanceDeclarationHierarchy`, `EventFactory`, and their accessors | [Node instantiator](#legacy-node-factories); `OpcUaServer.newEvent(typeId)` for transient events |
 | `RsaSha256CertificateFactory` | `AbstractCertificateFactory` |
 | `ValidationCheck.REVOCATION` (for removal) | None needed; use `REVOCATION_LISTS` for strict checking |
+| `Stack.ConnectionLimits.HELLO_DEADLINE_MS` | `OpcTcpServerTransportConfigBuilder.setHelloDeadline(...)` |
 | `SubscriptionModel` | ManagedAddressSpace's inherited SamplingManager, or an explicitly owned SamplingManager with an AddressSpaceSamplingGroup factory for a direct AddressSpace; see [Sampling and read access](#sampling-and-read-access) |
 
-[security-package]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/package-info.java
-[conditions-package]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/conditions/package-info.java
-[alarm-example]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java
+[security-package]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/package-info.java
+[conditions-package]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/conditions/package-info.java
+[alarm-example]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java
 
-[aliases-package]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/aliases/package-info.java
-[alias-example]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java
-[gds-example]: https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java
-[certificate-group]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/CertificateGroup.java
-[default-group]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/DefaultCertificateGroup.java
-[client-context]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/ClientApplicationContext.java
-[response-handler]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/uasc/UascResponseHandler.java
+[aliases-package]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/aliases/package-info.java
+[alias-example]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java
+[gds-example]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java
+[certificate-group]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/CertificateGroup.java
+[default-group]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/DefaultCertificateGroup.java
+[client-context]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/ClientApplicationContext.java
+[response-handler]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/uasc/UascResponseHandler.java
 
-[diagnostics-package]: https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/objects/package-info.java
+[diagnostics-package]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/objects/package-info.java

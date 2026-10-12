@@ -1,6 +1,6 @@
 <a id="server-sampling"></a>
 
-> Milo **1.2.0-SNAPSHOT**, Java 17. API baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e).
+> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
 
 When a client subscribes to Setpoint, something on the server has to read Setpoint on a schedule and hand each change to the subscription. That work is sampling. This page explains how Milo's sampling framework does it, how to set its rates, and how to read a device in batches when values live on hardware instead of in nodes.
 
@@ -39,6 +39,8 @@ The manager rounds a requested interval up to a whole millisecond, raises it to 
 The client must be told the revised interval, so the managed namespace returns the manager's revision in each item's create and modify results. Configure the inherited manager rather than creating a second one beside it, which would sample at intervals other than the ones the client is told. A Variable's `MinimumSamplingInterval` and the server limits apply before the namespace revision hook. With the Variable default of -1, a zero request can be revised to the publishing interval first, so set a Variable's minimum deliberately when you rely on fastest-rate behavior.
 
 New items get a debounced initial sample. The default delay is 100 ms, and the maximum collection window is 500 ms. These values bound batching, not total first-value latency, because slow I/O or a busy worker can delay delivery.
+
+Groups run their refreshes and samples on the server's executor by default, so a group whose device reads block holds one of the server's shared threads for the whole turn. To keep that blocking off the threads that serve requests, give the manager its own executor with `withExecutor(...)`, for example `Executors.newVirtualThreadPerTaskExecutor()` on Java 21 or later. The executor must run tasks on threads of its own. A group still runs one turn at a time, so the executor need not be serial or bounded. Timers stay on the server's scheduled executor. The application owns the executor and shuts it down after the manager stops. A turn the executor rejects is logged and skipped, and the group samples again at its next cycle.
 
 <a id="custom-groups-and-device-batching"></a>
 
@@ -127,7 +129,7 @@ When three monitored Values share one group, one adapter call reads all three No
 
 The `DeviceSamplingGroup` source example is a larger implementation backed by an in-memory example device. A real driver must also map NodeIds and attributes to device addresses, bound its requests, and return a `CompletionStage` that completes only after delivery or failure for the turn.
 
-The inherited manager sends the group data items for every monitored attribute, not only Value. The fragment does not check the attribute, so it wrongly answers a non-Value item, such as DisplayName, with the device value for that NodeId. Where clients can monitor other attributes, partition the items inside `sample()` as [DeviceSamplingGroup does](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java#L90-L98). Deliver device results only to Value items, and read the other attributes through the address space for each Session. The source example groups those reads by Session and calls `AddressSpace.read(...)` with that Session's `ReadContext`.
+The inherited manager sends the group data items for every monitored attribute, not only Value. The fragment does not check the attribute, so it wrongly answers a non-Value item, such as DisplayName, with the device value for that NodeId. Where clients can monitor other attributes, partition the items inside `sample()` as [DeviceSamplingGroup does](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java#L90-L98). Deliver device results only to Value items, and read the other attributes through the address space for each Session. The source example groups those reads by Session and calls `AddressSpace.read(...)` with that Session's `ReadContext`.
 
 The fragment and `DeviceSamplingGroup` both ignore each Value item's IndexRange, while the default group applies the range through the full `ReadValueId`. A driver serving these requests must apply it with `NumericRange.parse(...)` and `NumericRange.readFromValueAtRange(...)` from `org.eclipse.milo.opcua.sdk.core`, and deliver the resulting status on failure. For a `Matrix`, apply the range to `matrix.nestedArrayValue()` and wrap a multidimensional result in a new `Matrix`, as `AttributeReader` does. Without this, an IndexRange such as `"0"` on a Double can wrongly return the whole value as Good instead of `Bad_IndexRangeNoData`.
 
@@ -164,6 +166,7 @@ If samples arrive twice, look for an inherited producer running alongside a lega
 - monitoring mode set to Disabled
 - denied access
 - blocked filters
+- a sampling executor that rejects turns or never runs them
 
 An overrun warning in the log is a diagnostic. It does not cancel the turn or guarantee a deadline.
 
@@ -181,12 +184,12 @@ A sampling manager's lifecycle is one-shot. Before releasing a device, stop new 
 
 ## Examples and reference
 
-- [Sample source: SamplingSnippets](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/SamplingSnippets.java)
+- [Sample source: SamplingSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/SamplingSnippets.java)
 
-- [Sampling framework source guide](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/docs/features/sampling.md)
-- [Device namespace](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)
-- [Device group](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java)
-- [Sampling lifecycle and contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/sampling/package-info.java)
+- [Sampling framework source guide](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/docs/features/sampling.md)
+- [Device namespace](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)
+- [Device group](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java)
+- [Sampling lifecycle and contracts](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/sampling/package-info.java)
 
 <a id="related-pages"></a>
 

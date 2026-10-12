@@ -1,6 +1,6 @@
 <a id="browsing"></a>
 
-> Milo **1.2.0-SNAPSHOT**, Java 17. Source baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e).
+> Milo **1.2.0-RC1**, Java 17. Source baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
 
 Reading, writing, and calling methods all start from a NodeId, and browsing is how a client finds NodeIds it does not know in advance. With the connected client from [Connecting](Client-Connecting), this page starts at the Objects folder, finds Thermostat, and lists its components. It then translates a browse path straight to Setpoint.
 
@@ -139,7 +139,7 @@ static List<ReferenceDescription> browseVariables(OpcUaClient client, NodeId the
 
 ## Own continuation points at the service level
 
-The AddressSpace helpers trade detail for convenience. When a Browse or BrowseNext operation returns a non-Good status, they stop and return the references collected so far. Use `client.browse(view, maxReferencesPerNode, descriptions)` and `browseNext(...)` when completeness or per-node status matters, or when you need page-by-page control.
+The AddressSpace helpers trade detail for convenience. When a Browse or BrowseNext operation returns a Bad status, they release any continuation point it still carries and fail with a `UaException` holding that status. Uncertain pages, such as `Uncertain_NotAllNodesAvailable`, keep their references, and paging continues. Use `client.browse(view, maxReferencesPerNode, descriptions)` and `browseNext(...)` when you need per-node status within a batch, Uncertain results, or page-by-page control.
 
 Validate the service response and each `BrowseResult.statusCode`, then read its references and its opaque `continuationPoint`. A successful result with no references can still carry a nonempty continuation point, so do not ignore it. Pass outstanding points to `client.browseNext(false, points)` and repeat until each point is empty. In a batch, track each starting node separately. A response can replace a point, so keep the latest one instead of reusing the original indefinitely.
 
@@ -153,7 +153,7 @@ An unknown starting node, inaccessible node, or unsupported view can fail one op
 
 | Situation | What you see | What to do |
 | --- | --- | --- |
-| A Browse operation fails in an AddressSpace helper | A partial or empty list and no exception, for example an empty list for an unknown starting node. | Use `client.browse(...)` and `browseNext(...)` when you must tell "no references" from "browse failed". |
+| A Browse or BrowseNext operation fails in an AddressSpace helper | Blocking helpers throw `UaException` with the operation's status, such as `Bad_NodeIdUnknown` for an unknown starting node, and async helpers complete exceptionally. References from earlier pages are not returned. | Handle the status. An empty list now means the node has no matching references. |
 | `Bad_ContinuationPointInvalid` | The server no longer recognizes a continuation point. | Restart the affected browse if appropriate and deduplicate already processed results. |
 | `Bad_NoMatch` from translation | A path step's BrowseName matched no node. | Check the namespace index and names in each QualifiedName. |
 | Partial translation | A target with a `remainingPathIndex` below the maximum UInt32 value. | Treat the target as an intermediate node, not the final one. |
@@ -163,15 +163,15 @@ High-level service calls set `ReturnDiagnostics=0`. To request DiagnosticInfos, 
 
 ## Examples and reference
 
-- [BrowseExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/BrowseExample.java): Browse raw references on the local ExampleServer.
-- [BrowseNodeExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/BrowseNodeExample.java): Browse using client node wrappers.
-- [TranslateBrowsePathExample](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/TranslateBrowsePathExample.java): Translate a modeled browse path to its NodeId.
+- [BrowseExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/BrowseExample.java): Browse raw references on the local ExampleServer.
+- [BrowseNodeExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/BrowseNodeExample.java): Browse using client node wrappers.
+- [TranslateBrowsePathExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/TranslateBrowsePathExample.java): Translate a modeled browse path to its NodeId.
 
-- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
-- [AddressSpace and browse options](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/AddressSpace.java)
-- [Browse and TranslateBrowsePaths APIs](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
-- [BrowseHelper paging](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/BrowseHelper.java)
+- [AddressSpace and browse options](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/AddressSpace.java)
+- [Browse and TranslateBrowsePaths APIs](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
+- [BrowseHelper paging](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/BrowseHelper.java)
 
 <a id="related-pages"></a>
 

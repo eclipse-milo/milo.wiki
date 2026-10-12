@@ -1,6 +1,6 @@
 <a id="data-types"></a>
 
-> Milo **1.2.0-SNAPSHOT**, Java 17. API baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e).
+> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
 
 This page is the lookup for how OPC UA values map to Java in Milo. Use it when you choose a Java value to write, interpret a value you read, or handle a server's custom structures. An OPC UA value carries a declared type and shape, and sometimes a quality and timestamp envelope. Your Java value must match all three, because the wire carries the type along with the number, so a numerically similar Java type is not interchangeable. See [Getting started](Getting-Started) for dependencies and [OPC UA concepts](OPC-UA-Concepts) for NodeId and namespace identity.
 
@@ -182,7 +182,7 @@ Here `codec` is your codec, and the IDs are NodeIds built from the server's name
 
 For a temporary registration, use `acquireType(...)` instead. It rejects collisions with `IllegalStateException` and returns a `RegistrationHandle`, which you keep while the codec is needed and then close. A custom manager that does not support this method throws `UnsupportedOperationException`.
 
-On a server, publish the DataType, its definition, the type hierarchy, and the encoding relationships, then register the corresponding codec with the server's static manager. [ExampleNamespace.registerCustomStructType](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java#L771) shows a server registration.
+On a server, publish the DataType, its definition, the type hierarchy, and the encoding relationships, then register the corresponding codec with the server's static manager. [ExampleNamespace.registerCustomStructType](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java#L771) shows a server registration.
 
 Two formats need extra care in a codec. XML namespace mappings for inherited fields come from `XmlDataTypeCodec` and the encoding context's `getXmlNamespaceUris()`, and JSON optional-field and union headers need the dedicated encoding-mask and switch-field APIs. [Encodings](Encodings#update-custom-codecs) describes both.
 
@@ -210,13 +210,13 @@ Encoding happens before a Write is sent, so if it fails, the call performs no se
 
 ## Examples and reference
 
-- [Sample source: DataSnippets](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/DataSnippets.java)
-- [Custom Java codec read and write example](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java)
-- [Legacy dictionary example and external prerequisite](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/LegacyDataTypeDictionaryExample.java)
-- [Custom structure codec](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/types/CustomStructType.java)
-- [Client type metadata lifecycle](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/typetree/package-info.java)
-- [Dynamic structure codec](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-core/src/main/java/org/eclipse/milo/opcua/sdk/core/types/codec/DynamicStructCodec.java)
-- [Dynamic union codec](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-core/src/main/java/org/eclipse/milo/opcua/sdk/core/types/codec/DynamicUnionCodec.java)
+- [Sample source: DataSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/DataSnippets.java)
+- [Custom Java codec read and write example](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java)
+- [Legacy dictionary example and external prerequisite](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/LegacyDataTypeDictionaryExample.java)
+- [Custom structure codec](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/types/CustomStructType.java)
+- [Client type metadata lifecycle](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/typetree/package-info.java)
+- [Dynamic structure codec](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-core/src/main/java/org/eclipse/milo/opcua/sdk/core/types/codec/DynamicStructCodec.java)
+- [Dynamic union codec](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-core/src/main/java/org/eclipse/milo/opcua/sdk/core/types/codec/DynamicUnionCodec.java)
 
 <a id="related-pages"></a>
 

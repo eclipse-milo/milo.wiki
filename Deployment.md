@@ -1,6 +1,6 @@
 <a id="deployment"></a>
 
-> Applies to Milo **1.2.0-SNAPSHOT**. Source baseline [7faaf4f05](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e), 2026-10-04.
+> Applies to Milo **1.2.0-RC1**. Source baseline [69cb25087](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2), 2026-10-12.
 
 When your application is ready to leave the development machine, this page takes it to a host that other machines connect to. It uses the thermostat server from [Your first server](First-Server) as the example, and the ownership rules apply equally to a client application that embeds Milo. Make the [server](First-Server) and [client](First-Client) workflow pass locally before you start, so that any new failure belongs to the deployment.
 
@@ -55,13 +55,15 @@ Reverse Connect turns the connection around. Allow the server to reach the clien
 
 The OPC TCP connection limits are enabled process-wide by default and apply to every non-loopback remote address. Loopback is exempt, so a loopback load test does not exercise them.
 
-| Limit | Default | `Stack.ConnectionLimits` field |
-| --- | --- | --- |
-| Connection attempts from one address | 4 per 1,000 ms | `RATE_LIMIT_MAX_ATTEMPTS`, `RATE_LIMIT_WINDOW_MS` |
-| Concurrent connections from one address | 100 | `RATE_LIMIT_MAX_CONNECTIONS_PER_ADDRESS` |
-| Concurrent connections in total | 10,000 | `RATE_LIMIT_MAX_CONNECTIONS` |
+| Limit | Default | System property | `Stack.ConnectionLimits` field |
+| --- | --- | --- | --- |
+| Connection attempts from one address | 4 per 1,000 ms | `milo.stack.rateLimit.maxAttempts`, `milo.stack.rateLimit.windowMs` | `RATE_LIMIT_MAX_ATTEMPTS`, `RATE_LIMIT_WINDOW_MS` |
+| Concurrent connections from one address | 100 | `milo.stack.rateLimit.maxConnectionsPerAddress` | `RATE_LIMIT_MAX_CONNECTIONS_PER_ADDRESS` |
+| Concurrent connections in total | 10,000 | `milo.stack.rateLimit.maxConnections` | `RATE_LIMIT_MAX_CONNECTIONS` |
 
-Clients behind one NAT or proxy share one address budget. To tune the limits, set the `Stack.ConnectionLimits.RATE_LIMIT_*` fields before the first server transport binds, because the shared rate limiter captures the values at that point. The Hello deadline is set separately with `OpcTcpServerTransportConfigBuilder.setHelloDeadline(...)` and defaults to 10,000 ms.
+Clients behind one NAT or proxy share one address budget. To tune the limits without code, pass the system properties to the JVM, for example `-Dmilo.stack.rateLimit.maxConnectionsPerAddress=500`. Integer values must be positive. `milo.stack.rateLimit.enabled=false` turns off the attempt limit and both connection caps, which is safer than raising the attempt limit. Invalid values are logged at WARN and the default is kept. When any of these properties is set, the server logs the effective limits at INFO.
+
+Milo reads the properties when `Stack.ConnectionLimits` is first loaded, so pass them on the command line rather than setting them from code. Code can instead assign the `Stack.ConnectionLimits` fields, and an assignment wins over the property. Assign them before the first server transport binds, because the shared rate limiter captures the values at that point. The Hello deadline is set separately with `OpcTcpServerTransportConfigBuilder.setHelloDeadline(...)` and defaults to 10,000 ms. `Stack.ConnectionLimits.HELLO_DEADLINE_MS` is deprecated and has no effect.
 
 ## Persist identities and trust
 
@@ -158,19 +160,19 @@ Measure service latency, queue behavior, and resource use under the intended wor
 
 ## Examples and reference
 
-Use [Your first client](First-Client) for finite client work and [Your first server](First-Server) for registered participants, awaited shutdown, and final shared-resource cleanup. [ExampleServer](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleServer.java) shows a broader address space and the per-hostname endpoint loop, but starts its namespaces itself and stops them before server shutdown. Its `main()` neither calls its shutdown method nor releases shared stack resources. Treat the tutorials and the service method above as the lifecycle reference.
+Use [Your first client](First-Client) for finite client work and [Your first server](First-Server) for registered participants, awaited shutdown, and final shared-resource cleanup. [ExampleServer](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleServer.java) shows a broader address space and the per-hostname endpoint loop, but starts its namespaces itself and stops them before server shutdown. Its `main()` neither calls its shutdown method nor releases shared stack resources. Treat the tutorials and the service method above as the lifecycle reference.
 
-- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
-- [OpcUaServer lifecycle](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
-- [Certificate and storage contracts](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/package-info.java)
-- [Shared resource cleanup](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/Stack.java)
-- [Endpoint URL and defaults](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/EndpointConfig.java)
-- [Discovery host selection](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/servicesets/impl/DefaultDiscoveryServiceSet.java)
-- [Process-wide connection limiter](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/server/tcp/RateLimitingHandler.java)
-- [Transport Hello deadline](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/server/tcp/OpcTcpServerTransportConfigBuilder.java)
-- [Trust-list persistence and reload](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/FileBasedTrustListManager.java)
-- [Client connection and disconnection contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
+- [OpcUaServer lifecycle](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
+- [Certificate and storage contracts](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/package-info.java)
+- [Shared resource cleanup](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/Stack.java)
+- [Endpoint URL and defaults](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/EndpointConfig.java)
+- [Discovery host selection](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/servicesets/impl/DefaultDiscoveryServiceSet.java)
+- [Process-wide connection limiter](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/server/tcp/RateLimitingHandler.java)
+- [Transport Hello deadline](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/server/tcp/OpcTcpServerTransportConfigBuilder.java)
+- [Trust-list persistence and reload](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/FileBasedTrustListManager.java)
+- [Client connection and disconnection contract](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
 
 <a id="related-pages"></a>
 

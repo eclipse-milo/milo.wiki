@@ -1,6 +1,6 @@
 <a id="getting-started"></a>
 
-> Applies to Milo **1.2.0-SNAPSHOT**. Source baseline [7faaf4f05](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e), 2026-10-04.
+> Applies to Milo **1.2.0-RC1**. Source baseline [69cb25087](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2), 2026-10-12.
 
 This page sets up the Maven project that the two tutorials share and shows how to compile and launch programs from it. Once the project builds, the tutorials only ask you to save a Java file and run it.
 
@@ -8,7 +8,7 @@ This page sets up the Maven project that the two tutorials share and shows how t
 
 Use Java 17 or later and Maven 3.6.3 or later. Your application can embed the client SDK, the server SDK, or both. This guide's examples were built and run with Temurin 17.0.19+10 and Maven 3.9.16.
 
-Version 1.2.0-SNAPSHOT is unreleased. The latest release on 2026-10-04 is [1.1.7](https://github.com/eclipse-milo/milo/tree/v1.1.7), so for 1.1 APIs, use that release's source and examples. This guide's examples use 1.2 APIs, except the blocks labeled "Before" in the [migration guide](Release-Notes-1.2.0), which use 1.1.7.
+Version 1.2.0-RC1 is a release candidate, and 1.2.0 itself has not been released. The latest final release is [1.1.8](https://github.com/eclipse-milo/milo/tree/v1.1.8), so for 1.1 APIs, use that release's source and examples. This guide's examples use 1.2 APIs, except the blocks labeled "Before" in the [migration guide](Release-Notes-1.2.0), which use 1.1 APIs.
 
 <a id="dependencies"></a>
 
@@ -28,20 +28,12 @@ Create an empty Maven application directory and save this complete configuration
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
-  <repositories>
-    <repository>
-      <id>sonatype-snapshots</id>
-      <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-      <releases><enabled>false</enabled></releases>
-      <snapshots><enabled>true</enabled></snapshots>
-    </repository>
-  </repositories>
   <dependencyManagement>
     <dependencies>
       <dependency>
         <groupId>org.eclipse.milo</groupId>
         <artifactId>milo-bom</artifactId>
-        <version>1.2.0-SNAPSHOT</version>
+        <version>1.2.0-RC1</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -80,19 +72,14 @@ The SLF4J Simple dependency supplies console logging for the tutorials. In an ex
 
 <a id="snapshot-repository"></a>
 
-## Where the snapshot comes from
+## Where the artifacts come from
 
-The POM's `sonatype-snapshots` repository resolves the preview artifacts from `central.sonatype.com/repository/maven-snapshots/`, and releases resolve through Maven Central. The source README at this baseline still lists `oss.sonatype.org` and older release coordinates. For 1.2.0-SNAPSHOT, this tutorial's POM supersedes those entries.
+1.2.0-RC1 is published to Maven Central, so the POM needs no extra repository. Unlike a snapshot, a release candidate version is fixed and is not republished. It was built from the `v1.2.0-RC1` tag, the source baseline above. The source README at that tag still lists older release coordinates. This tutorial's POM supersedes them.
 
-A snapshot label names a moving target. The source commit above identifies the API baseline, but a later download with the same `1.2.0-SNAPSHOT` label can contain changes. When this guide was written, a fresh consumer project resolved snapshot timestamp `20261004.170950`. A timestamped repository artifact and a Git commit are separate identifiers, so do not assume they are byte-for-byte identical.
-
-To reproduce a build, keep the resolved artifact versions and JAR hashes with the build record. To develop against this exact source commit, follow the [source build instructions](Contributing) and build that revision.
-
-Maven can select a newer remote snapshot after you install a local build. It can also select a newer local installation when you intended to use the published snapshot. Take these steps to use your source build consistently.
+To develop against a later source commit, follow the [source build instructions](Contributing) and use the version that build produces, such as `1.2.0-SNAPSHOT`. Maven can select a newer remote snapshot after you install a local build, or a newer local installation when you intended to use a published one. Take these steps to use your source build consistently.
 
 - Install it in a dedicated local repository.
-- Remove this POM's snapshot repository for that consumer.
-- Check that no settings profile or mirror reintroduces a snapshot source.
+- Check that no repository, settings profile, or mirror supplies the same snapshot version.
 - Confirm resolution with the classpath file produced below, plus the `maven-metadata-local.xml` and repository metadata in the artifact directories.
 
 <a id="run-an-example"></a>
@@ -113,13 +100,13 @@ The shell launch commands use the POSIX classpath separator `:`. On Windows, use
 
 | Symptom | What to check |
 | --- | --- |
-| Maven cannot resolve a snapshot | Check that the repository is reachable and that snapshots are enabled. |
+| Maven cannot resolve the Milo artifacts | Check that Maven Central, or your mirror of it, is reachable, and that the version is `1.2.0-RC1`. |
 | Java reports an unsupported class version | Check the runtime that the launching shell selects, not only the compiler. |
 | The client reports `Bad_ConnectionRejected` | Start FirstServer, or check whether it failed to bind. See [Troubleshooting](Troubleshooting). |
 
 ## Larger examples
 
-The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/README.md) contains the complete tutorial programs. For larger programs, [Examples](Examples) describes the source examples, their learning paths, and the network precautions their shared ExampleServer needs, because it binds all interfaces and exposes an unsecured anonymous endpoint.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/README.md) contains the complete tutorial programs. For larger programs, [Examples](Examples) describes the source examples, their learning paths, and the network precautions their shared ExampleServer needs, because it binds all interfaces and exposes an unsecured anonymous endpoint.
 
 ## Next steps
 

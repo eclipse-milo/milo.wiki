@@ -1,6 +1,6 @@
 <a id="encodings"></a>
 
-> Milo **1.2.0-SNAPSHOT**, Java 17. API baseline [7faaf4f0516c](https://github.com/eclipse-milo/milo/tree/7faaf4f0516ca3f286c4205c0250a40cc190b11e).
+> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
 
 This page is the reference for serializing OPC UA values with Milo's Binary, XML, and JSON encoders. You need it when you store or exchange values outside an OPC TCP connection, write a custom codec, or migrate JSON that Milo 1.1 wrote.
 
@@ -199,7 +199,7 @@ Each format handles empty and inconsistent Matrix shapes differently:
 | --- | --- |
 | Matrix inside a Binary Variant, empty, with a zero or negative dimension | Becomes an empty one-dimensional array |
 | Matrix inside a Binary Variant, nonempty | Fails with `Bad_EncodingError` unless it has at least two dimensions and every dimension is positive. A positive dimension product that differs from the element count can encode successfully but fails decoding with `Bad_DecodingError`. |
-| Binary structure-field `encodeMatrix(...)` | Preserves nonnegative dimensions such as `[0, 2]`. If any dimension is zero and none is negative, the encoder writes no elements, so a nonempty Matrix silently decodes as empty. With all dimensions positive, only a [Java assertion](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/encoding/binary/OpcUaBinaryEncoder.java#L1376) checks the element count, and the JVM disables assertions by default. The encoder can write a negative dimension, but the field decoder rejects it with `Bad_DecodingError`. |
+| Binary structure-field `encodeMatrix(...)` | Preserves nonnegative dimensions such as `[0, 2]`. If any dimension is zero and none is negative, the encoder writes no elements, so a nonempty Matrix silently decodes as empty. With all dimensions positive, only a [Java assertion](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/encoding/binary/OpcUaBinaryEncoder.java#L1491) checks the element count, and the JVM disables assertions by default. The encoder can write a negative dimension, but the field decoder rejects it with `Bad_DecodingError`. |
 | XML structure-field Matrix, empty (no elements and a zero or negative dimension) | Written as nil and decodes as `Matrix.ofNull()`. Its original dimensions and the empty-versus-null distinction are lost. |
 
 Enforce shape and element-count invariants in application code before encoding, and account for these format-specific conversions when handling [null and empty values](Data-Types#null-empty-and-bad-values).
@@ -225,16 +225,16 @@ An unregistered codec raises `Bad_DecodingError` on decode. Handle `UaSerializat
 
 ## Examples and reference
 
-- [Sample source: DataSnippets](https://github.com/eclipse-milo/milo/blob/d44c9b0b0f51adc14870de8fdf1b103d27b9bd5b/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/DataSnippets.java)
+- [Sample source: DataSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/DataSnippets.java)
 
 Encoding contracts and implementation:
 
-- [Stack module list](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/pom.xml)
-- [Shared encoder contract](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/encoding/UaEncoder.java)
-- [JSON encoder](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/encoding-json/src/main/java/org/eclipse/milo/opcua/stack/core/encoding/json/OpcUaJsonEncoder.java)
-- [JSON decoder and limits](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/encoding-json/src/main/java/org/eclipse/milo/opcua/stack/core/encoding/json/OpcUaJsonDecoder.java)
-- [XML codec namespace adapter](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/encoding-xml/src/main/java/org/eclipse/milo/opcua/stack/core/encoding/xml/XmlDataTypeCodec.java)
-- [ExtensionObject identity and conversions](https://github.com/eclipse-milo/milo/blob/7faaf4f0516ca3f286c4205c0250a40cc190b11e/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/builtin/ExtensionObject.java)
+- [Stack module list](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/pom.xml)
+- [Shared encoder contract](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/encoding/UaEncoder.java)
+- [JSON encoder](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/encoding-json/src/main/java/org/eclipse/milo/opcua/stack/core/encoding/json/OpcUaJsonEncoder.java)
+- [JSON decoder and limits](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/encoding-json/src/main/java/org/eclipse/milo/opcua/stack/core/encoding/json/OpcUaJsonDecoder.java)
+- [XML codec namespace adapter](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/encoding-xml/src/main/java/org/eclipse/milo/opcua/stack/core/encoding/xml/XmlDataTypeCodec.java)
+- [ExtensionObject identity and conversions](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/builtin/ExtensionObject.java)
 
 <a id="related-pages"></a>
 
