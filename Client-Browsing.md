@@ -159,7 +159,7 @@ An unknown starting node, inaccessible node, or unsupported view can fail one op
 | Partial translation | A target with a `remainingPathIndex` below the maximum UInt32 value. | Treat the target as an intermediate node, not the final one. |
 | Service or connection failure | Blocking helpers throw `UaException`, and async helpers complete exceptionally. | Handle it like any other failed request, as described in [Recovery and limits](Client-Recovery-and-Limits). |
 
-High-level service calls set `ReturnDiagnostics=0`. To request DiagnosticInfos, build a request with a `RequestHeader` diagnostics mask and use `sendRequest(...)` or `sendRequestAsync(...)`. A server may still omit diagnostics.
+High-level service calls send the ReturnDiagnostics mask from the client configuration, which asks for nothing unless you set one, as [Writing](Client-Writing#read-the-servers-explanation) shows. Resolve the DiagnosticInfos of a `BrowseResponse` with `ResponseDiagnostics.of(response.getResponseHeader())`. A server may still omit diagnostics.
 
 ## Examples and reference
 

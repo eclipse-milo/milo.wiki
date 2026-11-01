@@ -46,6 +46,7 @@ import org.eclipse.milo.opcua.sdk.server.methods.InvalidArgumentException;
 import org.eclipse.milo.opcua.sdk.server.nodes.UaMethodNode;
 import org.eclipse.milo.opcua.sdk.server.nodes.UaObjectNode;
 import org.eclipse.milo.opcua.sdk.server.nodes.UaVariableNode;
+import org.eclipse.milo.opcua.stack.core.Diagnostic;
 import org.eclipse.milo.opcua.stack.core.NodeIds;
 import org.eclipse.milo.opcua.stack.core.Stack;
 import org.eclipse.milo.opcua.stack.core.StatusCodes;
@@ -54,7 +55,6 @@ import org.eclipse.milo.opcua.stack.core.security.DefaultCertificateManager;
 import org.eclipse.milo.opcua.stack.core.security.SecurityPolicy;
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
 import org.eclipse.milo.opcua.stack.core.types.builtin.LocalizedText;
-import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode;
 import org.eclipse.milo.opcua.stack.core.types.builtin.Variant;
 import org.eclipse.milo.opcua.stack.core.types.enumerated.MessageSecurityMode;
 import org.eclipse.milo.opcua.stack.core.types.structured.Argument;
@@ -228,8 +228,11 @@ public final class FirstServer {
       // The SDK's type check lets a null value through, so test for a Double here.
       boolean finite = inputs[0].value() instanceof Double delta && Double.isFinite(delta);
       if (!finite) {
-        StatusCode outOfRange = new StatusCode(StatusCodes.Bad_OutOfRange);
-        throw new InvalidArgumentException(new StatusCode[] {outOfRange});
+        Diagnostic reason = Diagnostic.text("Delta must be a finite number");
+
+        throw InvalidArgumentException.builder(inputs.length)
+            .reject(0, StatusCodes.Bad_OutOfRange, reason)
+            .build();
       }
     }
 
@@ -245,7 +248,9 @@ public final class FirstServer {
 
         boolean inRange = adjusted >= 0.0 && adjusted <= 100.0;
         if (!inRange) {
-          throw new UaException(StatusCodes.Bad_OutOfRange);
+          Diagnostic reason = Diagnostic.text("Setpoint must stay between 0.0 and 100.0");
+
+          throw new UaException(StatusCodes.Bad_OutOfRange, "setpoint " + adjusted, reason);
         }
 
         setpoint.setValue(new DataValue(new Variant(adjusted)));
@@ -295,9 +300,9 @@ The last step makes AdjustSetpoint a component of Thermostat. A Call request nam
 
 `AdjustSetpointHandler` extends `AbstractMethodInvocationHandler`, which checks the count, shape, and data type of a call's inputs against `getInputArguments()` before your code runs. A call that sends a String where Delta should be a Double fails there with `Bad_InvalidArgument`, and Delta's input-argument result is `Bad_TypeMismatch`. The handler adds two rules of its own.
 
-`validateInputArgumentValues()` rejects a Delta that is NaN, infinite, or null. The SDK's type check lets a null value through, so the handler uses `instanceof Double` instead of a cast. For a rejected Delta it throws `InvalidArgumentException` with `Bad_OutOfRange` for that input, so the client receives `Bad_InvalidArgument` for the call and can see which input was wrong.
+`validateInputArgumentValues()` rejects a Delta that is NaN, infinite, or null. The SDK's type check lets a null value through, so the handler uses `instanceof Double` instead of a cast. For a rejected Delta it builds an `InvalidArgumentException` that rejects input 0 with `Bad_OutOfRange`, so the client receives `Bad_InvalidArgument` for the call and can see which input was wrong. The `Diagnostic` attached to the rejection says why, for clients that ask for diagnostics.
 
-`invoke()` runs only with a valid Delta. While holding the Setpoint node's lock, which a client write also takes when it stores a value, it reads the current setpoint, adds Delta, and checks that the result stays between 0.0 and 100.0. The lock keeps a concurrent write or call from changing Setpoint in between. A result outside that range throws `UaException` with `Bad_OutOfRange`, which fails the call and leaves Setpoint unchanged. Otherwise the handler stores the new value with `setValue()` and returns it as the Method's one output. Because the handler changes the Setpoint Node itself, a client subscribed to Setpoint receives the new value just as it would after a Write.
+`invoke()` runs only with a valid Delta. While holding the Setpoint node's lock, which a client write also takes when it stores a value, it reads the current setpoint, adds Delta, and checks that the result stays between 0.0 and 100.0. The lock keeps a concurrent write or call from changing Setpoint in between. A result outside that range throws `UaException` with `Bad_OutOfRange`, which fails the call and leaves Setpoint unchanged. The exception's message goes to the server log, and its `Diagnostic` explains the status to the client. Otherwise the handler stores the new value with `setValue()` and returns it as the Method's one output. Because the handler changes the Setpoint Node itself, a client subscribed to Setpoint receives the new value just as it would after a Write.
 
 <a id="start-and-verify"></a>
 

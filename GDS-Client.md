@@ -80,7 +80,7 @@ Persist the returned RequestId before it can be lost, together with the key pair
 
 ### Poll until the GDS finishes
 
-Call `finishRequest` on later scheduled attempts. Operation failures arrive as `UaMethodException`, and only `Bad_NothingToDo` means the request is still pending. FinishRequest must use the same client application certificate as its corresponding start request, so keep the renewal configuration stable enough to finish outstanding requests before rotating that connection. This method makes one attempt and returns empty while the request is pending. When the GDS has issued the certificate, it returns the chain: the issued certificate first, followed by the issuer certificates from `issuerCertificates()`.
+Call `finishRequest` on later scheduled attempts. Operation failures arrive as `UaMethodException`, and only `Bad_NothingToDo` means the request is still pending. When the client requests diagnostics, the exception's `getDiagnostic()` carries any explanation the GDS returned. FinishRequest must use the same client application certificate as its corresponding start request, so keep the renewal configuration stable enough to finish outstanding requests before rotating that connection. This method makes one attempt and returns empty while the request is pending. When the GDS has issued the certificate, it returns the chain: the issued certificate first, followed by the issuer certificates from `issuerCertificates()`.
 
 <!-- snippet: snippets/FeatureSnippets.java#gds-poll -->
 ```java

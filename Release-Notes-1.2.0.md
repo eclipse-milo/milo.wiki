@@ -254,15 +254,51 @@ An OpenSecureChannel request naming an unknown receiver certificate thumbprint n
 
 ### Method handler results and per-object binding
 
-`AbstractMethodInvocationHandler.invokeResult(...)` can return a complete Call result, including
-Uncertain with outputs or per-argument `Bad_InvalidArgument` results. Override
-`getRequiredInputArgumentCount(...)` to accept omitted trailing inputs.
+`AbstractMethodInvocationHandler.invokeResult(...)` returns a complete result as a `MethodResult`:
+Good or Uncertain with outputs, or Bad without them, optionally with a `Diagnostic` that explains
+the status. To reject individual inputs, throw an `InvalidArgumentException` built with
+`InvalidArgumentException.builder(...)`, which attaches a `Diagnostic` to each rejected input.
+Override `getRequiredInputArgumentCount(...)` to accept omitted trailing inputs.
 
 `UaMethodNode.setInvocationHandler(NodeId, ...)` installs a handler for one ObjectId.
 `MethodBindings` validates and owns registrations. `ManagedAddressSpace` selects these handlers,
 after giving ConditionManager handlers precedence, and falls back to the Method's default handler.
 A custom AddressSpace that dispatches Calls itself must implement equivalent selection. See
 [Method handlers](#method-handlers) and [Server Methods](Server-Methods).
+
+### Diagnostics in responses
+
+A server can now explain a status to the client. Applications work with `Diagnostic`, a resolved
+value with a symbolic id and its namespace, localized text, additional info, and an inner status
+and diagnostic. They never handle the string-table indexes of the wire `DiagnosticInfo`; the SDK
+applies the client's ReturnDiagnostics mask, builds the response's string table, shapes each list,
+and limits nesting and size.
+
+- **Throw.** A `UaException` created with `new UaException(status, message, diagnostic)` carries
+  its diagnostic. `ManagedAddressSpace` records it when an attribute filter, value delegate, or
+  node fails a Read or Write, and when a Method handler fails. A service that throws one answers
+  with a ServiceFault that carries it. The message stays in the server log.
+- **Report.** An address space that builds its own results reports through its operation
+  context: `context.getOperationDiagnostics().report(item, diagnostic)`. Read, Write,
+  HistoryRead, HistoryUpdate, Call, AddNodes, DeleteNodes, AddReferences, and DeleteReferences
+  return what was reported. Call and HistoryUpdate also collect per-argument and per-value
+  diagnostics.
+- **Return.** `MethodResult.withDiagnostic(...)` and `InvalidArgumentException.builder(...)`
+  explain Method results and their inputs.
+
+`DiagnosticsPolicy` decides what each client may see, configured with
+`OpcUaServerConfigBuilder.setDiagnosticsPolicy(...)`. The default sends nothing to a client
+without an activated Session and nothing for security-related statuses. A request that asks for
+no diagnostics gets the same response as before. Diagnostics are never sent inside
+notifications.
+
+On the client, `OpcUaClientConfigBuilder.setReturnDiagnostics(...)` sets the mask sent with each
+request; the default asks for none. `ResponseDiagnostics` resolves the diagnostics of a raw
+response, `UaException.getDiagnostic()` returns a fault's diagnostic, also through the blocking
+API, and `UaMethodException` carries the operation's diagnostic and its resolved argument
+diagnostics. See [Data access](Server-Data-Access#explain-a-failure-to-the-client),
+[Server Methods](Server-Methods#explain-failures-to-the-client), and
+[Writing](Client-Writing#read-the-servers-explanation).
 
 ### Client operation limit overrides
 
@@ -293,7 +329,8 @@ unavailable. Milo 1.1.x used one when the advertised value was zero. See
 | [Security algorithm and policy APIs](#security-algorithm-and-policy-apis) | Code that uses `SecurityAlgorithm` or `SecurityPolicy` directly; custom identity providers and subclasses of built-in providers |
 | [Event routing](#event-routing) | Servers that emit events or manage event items |
 | [Alias Method nodes](#alias-method-nodes) | Servers with their own FindAlias handlers |
-| [Method handlers](#method-handlers) | Handlers returning argument diagnostics or throwing `InvalidArgumentException`; callers using an ObjectType as the Method ObjectId; `UaMethodNode` subclasses overriding `getInvocationHandler()` |
+| [Method handlers](#method-handlers) | Handlers returning argument diagnostics or throwing `InvalidArgumentException` with diagnostics; callers using an ObjectType as the Method ObjectId; `UaMethodNode` subclasses overriding `getInvocationHandler()` |
+| [Operation diagnostics](#operation-diagnostics) | Custom address spaces, composites, and service sets that create operation contexts or use `DiagnosticsContext`; HistoryUpdate providers returning `diagnosticInfos`; event filter `ValidationException` users; clients reading `UaMethodException` diagnostics |
 | [Legacy node factories](#legacy-node-factories) | Servers using `NodeFactory` or `EventFactory` |
 | [Server lifecycle](#server-lifecycle) | Custom lifecycle components and code that invokes startup or shutdown repeatedly |
 | [Custom identity validators](#custom-identity-validators) | Servers with custom `IdentityValidator` implementations |
@@ -630,16 +667,23 @@ or switch to `AliasManager`. Installing a handler does not change the flags.
 
 ### Method handlers
 
-Call argument diagnostics are returned only for operation-level ReturnDiagnostics bits
-(0x20 through 0x200). String indexes must come from
-`DiagnosticsContext.addString`, available through `InvocationContext.getCallDiagnostics()`.
-Handlers that invent their own string-table indexes must change.
+`InvalidArgumentException` no longer takes or returns `DiagnosticInfo`. Replace the
+`(StatusCode[], DiagnosticInfo[])` constructor with `InvalidArgumentException.builder(n)`, which
+rejects inputs by position, each with an optional `Diagnostic`, and read argument diagnostics with
+`getInputArgumentDiagnostics()` instead of `getInputArgumentDiagnosticInfos()`. The
+`(StatusCode[])` constructor is unchanged. A `UaException` thrown from `invoke` can carry a
+`Diagnostic` that explains the operation's status.
 
-`AbstractMethodInvocationHandler` maps malformed CallMethodResults to `Bad_InternalError`,
-including an `InvalidArgumentException` with the wrong number of per-input results. This check
-does not cover every raw `MethodInvocationHandler`. For those, the service replaces null results
-and statuses and discards malformed argument diagnostics, but does not apply all those result
-invariants.
+Call argument diagnostics are returned only for operation-level ReturnDiagnostics bits
+(0x20 through 0x200), and only the requested fields are kept. A raw `MethodInvocationHandler`
+that puts argument diagnostics in its `CallMethodResult` cannot refer to the response's string
+table, so a requested symbolic id or localized text index drops that operation's argument
+diagnostics; it can report resolved diagnostics through the `CallContext` instead.
+
+`AbstractMethodInvocationHandler` maps a null result, or an `InvalidArgumentException` with the
+wrong number of per-input results, to `Bad_InternalError`. This check does not cover every raw
+`MethodInvocationHandler`. For those, the service replaces null results and statuses and discards
+malformed argument diagnostics, but does not apply all those result invariants.
 
 `AbstractMethodInvocationHandler.invoke` is no longer abstract. Overriding neither `invoke` nor
 `invokeResult` compiles but returns `Bad_NotImplemented` at runtime.
@@ -657,6 +701,44 @@ stored default without calling `getInvocationHandler()`. A `UaMethodNode` subcla
 only the no-argument getter is bypassed for Calls. Install the handler with
 `setInvocationHandler(...)`, or override the `NodeId` overload and apply the same customization to
 the handler returned by `super.getInvocationHandler(objectId)`.
+
+### Operation diagnostics
+
+`DiagnosticsContext` is removed. Entries put in its `getDiagnosticsMap()` were returned whatever
+the client asked for, with indexes into a string table the response did not carry, and equal
+operations shared one entry. Report a `Diagnostic` through `getOperationDiagnostics()` instead,
+for the request item instance the address space received.
+
+- The constructors of `ReadContext`, `WriteContext`, `HistoryReadContext`, `CallContext`,
+  `AddNodesContext`, `DeleteNodesContext`, `AddReferencesContext`, `DeleteReferencesContext`,
+  `BrowseContext`, `RegisterNodesContext`, `UnregisterNodesContext`, and `HistoryUpdateContext`
+  take an `OperationDiagnostics<T>` in place of a `DiagnosticsContext<T>`. `CallContext` takes a
+  `CallOperationDiagnostics` and `HistoryUpdateContext` a `HistoryUpdateOperationDiagnostics`.
+- `ServiceOperationContext.getDiagnosticsContext()` is now `getOperationDiagnostics()`. A
+  composite passes its context's `getOperationDiagnostics()` to each child context.
+- Code that created `new DiagnosticsContext<>()` for a context outside a request uses the
+  two-argument constructor or `OperationDiagnostics.none()`. A custom service set that returns
+  its own response uses an empty `DiagnosticInfo[]`.
+- `AbstractServiceSet.createResponseHeader(request, DiagnosticInfo[])`, which ignored its
+  argument, is removed.
+
+`HistoryUpdateResult.diagnosticInfos` built by an address space are now held to the same rules as
+Call argument diagnostics: sent only for operation-level bits, with only the requested,
+index-free fields. Report them with `HistoryUpdateOperationDiagnostics.reportResults(...)` to
+include text.
+
+An `EventFilterResult` now returns an empty `selectClauseDiagnosticInfos` list instead of one
+null entry per select clause. `ValidationException` takes a `Diagnostic` instead of a
+`DiagnosticInfo`, and `getDiagnosticInfo()` is replaced by the inherited `getDiagnostic()`.
+
+`UaException` gains a `(long, String, Diagnostic)` constructor, so a call
+`new UaException(code, message, null)` that passes a literal null as the cause is now ambiguous.
+Cast the null to `Throwable`.
+
+On the client, `UaMethodException.getInputArgumentDiagnostics()` returns
+`List<@Nullable Diagnostic>`, resolved against the response, in place of `DiagnosticInfo[]`, and
+its constructors take the resolved values. The message of a `UaServiceFaultException` now
+includes the fault's symbolic id and text when the server sent them.
 
 ### Legacy node factories
 

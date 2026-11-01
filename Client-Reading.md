@@ -83,7 +83,7 @@ The loop pairs each result with its input NodeId by position. Milo returns the s
 
 `readValuesAsync(...)` returns a future with the same per-item results. `readAsync(...)` exposes the `ReadResponse` and its per-operation DataValues. Service faults and transport or Session failures complete the future exceptionally, while ordinary Bad node results arrive in a normally completed future. Attach error handling to the entire chain, including application decoding, and do not block callback threads waiting for a read.
 
-High-level methods set `ReturnDiagnostics=0`, so they do not request DiagnosticInfos. To request them, build a ReadRequest with a RequestHeader diagnostics mask and use `sendRequest(...)` or `sendRequestAsync(...)`. The server may still omit them.
+High-level methods send the ReturnDiagnostics mask from the client configuration, which asks for nothing unless you set one. [Writing](Client-Writing#read-the-servers-explanation) shows how to set it and how to resolve a response's DiagnosticInfos with `ResponseDiagnostics`. Methods that return only values, such as `readValues(...)`, leave the diagnostics behind, so use `read(...)` when you need them. The server may still omit them.
 
 ## Read many nodes
 

@@ -2,7 +2,7 @@
 
 > Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
 
-[Data access](Server-Data-Access) guarded client writes to Setpoint. The thermostat's other way to change Setpoint is AdjustSetpoint, a Method that adds a `Delta` and returns the new setpoint as a typed result. This page walks through how the tutorial builds that Method and its handler, then covers complete results, diagnostics, shared Methods, and handler lifetime. [Calling methods](Client-Methods) shows the client side.
+[Data access](Server-Data-Access) guarded client writes to Setpoint. The thermostat's other way to change Setpoint is AdjustSetpoint, a Method that adds a `Delta` and returns the new setpoint as a typed result. This page walks through how the tutorial builds that Method and its handler, then covers complete results, explaining failures to the client, shared Methods, and handler lifetime. [Calling methods](Client-Methods) shows the client side.
 
 ## How a Call reaches your handler
 
@@ -81,8 +81,11 @@ private static final class AdjustSetpointHandler extends AbstractMethodInvocatio
     // The SDK's type check lets a null value through, so test for a Double here.
     boolean finite = inputs[0].value() instanceof Double delta && Double.isFinite(delta);
     if (!finite) {
-      StatusCode outOfRange = new StatusCode(StatusCodes.Bad_OutOfRange);
-      throw new InvalidArgumentException(new StatusCode[] {outOfRange});
+      Diagnostic reason = Diagnostic.text("Delta must be a finite number");
+
+      throw InvalidArgumentException.builder(inputs.length)
+          .reject(0, StatusCodes.Bad_OutOfRange, reason)
+          .build();
     }
   }
 
@@ -98,7 +101,9 @@ private static final class AdjustSetpointHandler extends AbstractMethodInvocatio
 
       boolean inRange = adjusted >= 0.0 && adjusted <= 100.0;
       if (!inRange) {
-        throw new UaException(StatusCodes.Bad_OutOfRange);
+        Diagnostic reason = Diagnostic.text("Setpoint must stay between 0.0 and 100.0");
+
+        throw new UaException(StatusCodes.Bad_OutOfRange, "setpoint " + adjusted, reason);
       }
 
       setpoint.setValue(new DataValue(new Variant(adjusted)));
@@ -109,15 +114,17 @@ private static final class AdjustSetpointHandler extends AbstractMethodInvocatio
 }
 ```
 
-The two callbacks split the work by kind of failure. `validateInputArgumentValues` runs after the SDK's argument checks and judges each input on its own. Use `InvalidArgumentException` for value constraints. It carries one status per input and optional diagnostic information, and it makes the operation status `Bad_InvalidArgument`, so the client can tell which input failed. The `instanceof` test also rejects a null `Delta`, which passes the SDK's type check because a null value matches any declared type. `invoke` then decides whether the operation itself can run. It reads, checks, and stores Setpoint while holding the Setpoint node's lock, the same lock a client write holds when it stores a value, so a concurrent write or call cannot change Setpoint between the read and the update. Throwing `UaException` there makes its status the operation status, with no outputs, and returning output Variants implies Good. The range test is written as `adjusted >= 0.0 && adjusted <= 100.0` so that it also fails for NaN, which Setpoint can hold if a client wrote it before the Data access filter was in place.
+The two callbacks split the work by kind of failure. `validateInputArgumentValues` runs after the SDK's argument checks and judges each input on its own. Use `InvalidArgumentException` for value constraints. Its builder takes the number of inputs, and each `reject` names an input by position, gives the status for it, and can attach a `Diagnostic` that says why. Inputs you do not reject are Good. The exception makes the operation status `Bad_InvalidArgument`, so the client can tell which input failed. The `instanceof` test also rejects a null `Delta`, which passes the SDK's type check because a null value matches any declared type. `invoke` then decides whether the operation itself can run. It reads, checks, and stores Setpoint while holding the Setpoint node's lock, the same lock a client write holds when it stores a value, so a concurrent write or call cannot change Setpoint between the read and the update. Throwing `UaException` there makes its status the operation status, with no outputs, and returning output Variants implies Good. The range test is written as `adjusted >= 0.0 && adjusted <= 100.0` so that it also fails for NaN, which Setpoint can hold if a client wrote it before the Data access filter was in place.
+
+Both failures carry a `Diagnostic`, a short text for the client that explains the status. The exception's message, `"setpoint " + adjusted`, is for the server log and never reaches the client. [Explain failures](#explain-failures-to-the-client) below covers when the client receives the text.
 
 `InvocationContext`, the inherited nested type `AbstractMethodInvocationHandler.InvocationContext`, gives the handler the Session, the ObjectId, and the Method node. The imports are in the complete file on [Your first server](First-Server).
 
 Calling AdjustSetpoint from a client with ObjectId `Thermostat` and MethodId `AdjustSetpoint` gives these results.
 
 - With Setpoint at `22.0` and `Delta` `1.5`, the call returns Good and outputs `23.5`, and clients subscribed to Setpoint receive `23.5`.
-- With `Delta` NaN or infinity, the call returns `Bad_InvalidArgument`, and the input argument result for `Delta` is `Bad_OutOfRange`.
-- With a `Delta` that would move Setpoint below `0.0` or above `100.0`, the call returns `Bad_OutOfRange` and Setpoint is unchanged.
+- With `Delta` NaN or infinity, the call returns `Bad_InvalidArgument`, and the input argument result for `Delta` is `Bad_OutOfRange`. A client that asks for diagnostics also receives "Delta must be a finite number" for `Delta`.
+- With a `Delta` that would move Setpoint below `0.0` or above `100.0`, the call returns `Bad_OutOfRange` and Setpoint is unchanged. A client that asks for diagnostics also receives "Setpoint must stay between 0.0 and 100.0".
 - With a String `Delta`, the SDK's argument check returns `Bad_InvalidArgument` with `Bad_TypeMismatch` as the input argument result, and the handler never runs.
 
 The handler updates Setpoint with `setValue(...)`, which skips the write filter from [Data access](Server-Data-Access), so the range check in `invoke` is the only one that applies to this call.
@@ -126,11 +133,49 @@ The handler updates Setpoint with `setValue(...)`, which skips the write filter 
 
 ## Return a complete result
 
-Override `invokeResult(...)` instead of `invoke(...)` when you need to return a complete `CallMethodResult`, for example Uncertain with useful outputs. A Bad result must not carry outputs, and the result arrays must satisfy the service contract. `AbstractMethodInvocationHandler` checks this and maps a malformed result to `Bad_InternalError`. A raw `MethodInvocationHandler` must enforce those invariants itself. The service replaces null results and statuses and discards malformed argument diagnostics, but it does not apply every invariant.
+Override `invokeResult(...)` instead of `invoke(...)` when the outcome is not simply Good with outputs. It returns a `MethodResult`, built with `good(...)`, `uncertain(...)`, or `bad(...)`. Each factory checks that its status has the matching severity, and `bad(...)` takes no outputs, because a Bad result must not carry them. `withDiagnostic(...)` attaches a `Diagnostic` that explains the status.
+
+A variant of AdjustSetpoint could clamp the new setpoint to the 0 to 100 range instead of refusing, and say so with `Good_Clamped`.
+
+<!-- snippet: snippets/ServerSnippets.java#method-result -->
+```java
+@Override
+protected MethodResult invokeResult(InvocationContext context, Variant[] inputs) {
+  double delta = (Double) inputs[0].value();
+
+  synchronized (setpoint) {
+    double current = (Double) setpoint.getValue().value().value();
+    double requested = current + delta;
+    double adjusted = Math.max(0.0, Math.min(100.0, requested));
+
+    setpoint.setValue(new DataValue(new Variant(adjusted)));
+
+    Variant newSetpoint = new Variant(adjusted);
+    if (adjusted == requested) {
+      return MethodResult.good(newSetpoint);
+    }
+
+    StatusCode clamped = new StatusCode(StatusCodes.Good_Clamped);
+    Diagnostic reason = Diagnostic.text("Setpoint clamped to " + adjusted);
+
+    return MethodResult.good(clamped, newSetpoint).withDiagnostic(reason);
+  }
+}
+```
+
+To reject individual inputs from `invokeResult`, throw `InvalidArgumentException` as `validateInputArgumentValues` does. A null result, or an `InvalidArgumentException` whose result count differs from the number of supplied inputs, is logged and reported as `Bad_InternalError`. A raw `MethodInvocationHandler` builds its `CallMethodResult` itself and must enforce the result rules on its own. The service replaces null results and statuses, but it does not apply every rule.
 
 Override `getRequiredInputArgumentCount(...)` to let callers omit trailing inputs. Omitted arguments are absent from the input array your handler receives, while an explicit null keeps its position.
 
-For service calls, the invocation context also exposes a `DiagnosticsContext`. Intern diagnostic strings there and use its indexes in `DiagnosticInfo`. The Call service applies the client's ReturnDiagnostics mask and assembles the response StringTable, so clients may not receive every diagnostic string. Never emit secret input values.
+<a id="explain-failures-to-the-client"></a>
+
+## Explain failures to the client
+
+A status code says what went wrong, and a `Diagnostic` can say why: a symbolic id from your own namespace, a text, additional information, and the status of an underlying system. Attach one wherever the handler fails. The diagnostic of a `UaException` thrown from `invoke` or `invokeResult`, or attached to a `MethodResult`, explains the operation. The diagnostics given to `InvalidArgumentException.Builder.reject` explain the inputs.
+
+The client receives them only when it asks. Its request's ReturnDiagnostics mask selects the fields it wants, and the Call service sends only those, along with the strings they refer to. A client that sends no mask, which is the default in Milo's client, receives the statuses alone. The server's `DiagnosticsPolicy` then decides what each client may see. The default sends nothing for security-related statuses such as `Bad_UserAccessDenied`, as OPC UA requires, and you can configure a stricter one with `OpcUaServerConfigBuilder.setDiagnosticsPolicy(...)`.
+
+Write diagnostics for the client. Never put secret input values, credentials, file paths, or host names in one, and keep exception messages, which stay in the server log, separate from them. A raw `MethodInvocationHandler` reports through the context it is invoked with: when its `AccessContext` is a `CallContext`, call `report(...)` or `reportArguments(...)` on that context's `getOperationDiagnostics()`. Argument diagnostics it puts directly in its `CallMethodResult` cannot refer to the response's strings, so only their additional info and inner status codes reach the client.
 
 ## When things go wrong
 
@@ -145,7 +190,7 @@ The service authorizes each call before dispatch, but direct handler calls bypas
 | `Bad_TooManyArguments` | SDK argument check | More inputs than declared. The handler does not run. |
 | `Bad_InvalidArgument` | SDK argument check or `validateInputArgumentValues` | At least one input failed. The input argument results say which and why, such as `Bad_TypeMismatch` or `Bad_OutOfRange`. |
 | Any status thrown from `invoke` | Your handler | The operation failed with that status, such as `Bad_OutOfRange` from AdjustSetpoint. |
-| `Bad_InternalError` | `AbstractMethodInvocationHandler` or the address space | The handler returned a malformed result or threw an exception other than `UaException`. The server logs both. |
+| `Bad_InternalError` | `AbstractMethodInvocationHandler` or the address space | The handler returned null, threw an `InvalidArgumentException` with the wrong number of results, or threw an exception other than `UaException`. The server logs each. |
 | `Bad_ResourceUnavailable` | Managed address space | The Session already has the maximum number of Method calls in progress, 64 by default. The JVM system property `milo.session.concurrentCallLimit` sets the limit. |
 
 ## Shared Methods and lifetime
@@ -170,6 +215,6 @@ Handlers run on server worker threads, and calls from different Sessions, or fro
 
 ## Next steps
 
-AdjustSetpoint now changes Setpoint and reports every failure with a precise status. To tell clients when Setpoint changes through an event with Thermostat as its source, continue with [Events](Server-Events).
+AdjustSetpoint now changes Setpoint and reports every failure with a precise status and an explanation. To tell clients when Setpoint changes through an event with Thermostat as its source, continue with [Events](Server-Events).
 
 Related: [Server SDK](Server) · [Calling methods](Client-Methods) · [Types and instantiation](Server-Types-and-Instantiation)

@@ -75,7 +75,7 @@ static double adjustSetpointWithWrapper(OpcUaClient client, NodeId thermostatId,
 
 `getMethod(String)` assumes the Method's BrowseName is in the Object's namespace, which holds here because both nodes live in the tutorial namespace. Use `getMethod(QualifiedName)` when the Method belongs to a different namespace, such as an application Method under the namespace-zero ObjectsFolder. Either form throws a `UaException` with `Bad_NotFound` when no Method component has that BrowseName. `UaObjectNode.callMethod(name, inputs)` combines the lookup and the call.
 
-`UaMethod.call(Variant[])` returns the output Variants on success and throws `UaMethodException` for a non-Good operation result. The exception keeps the input-argument results and any diagnostics the server supplied, although `UaMethod` requests none. `callAsync(...)` completes exceptionally for both service and operation failures. Method wrappers hold client and model references and need no separate shutdown.
+`UaMethod.call(Variant[])` returns the output Variants on success and throws `UaMethodException` for a non-Good operation result. The exception keeps the input-argument results. When the client asks for diagnostics, as [Writing](Client-Writing#read-the-servers-explanation) shows, `getDiagnostic()` also explains the operation's status and `getInputArgumentDiagnostics()` explains each input, both resolved from the response. `callAsync(...)` completes exceptionally for both service and operation failures. Method wrappers hold client and model references and need no separate shutdown.
 
 ### Build inputs from the signature
 
@@ -87,7 +87,7 @@ Build inputs in the declared order with the matching Milo Java representation, w
 
 `client.call(List<CallMethodRequest>)` takes several requests and returns one `CallResponse`. Check the service result, the expected number of results, and each `CallMethodResult` separately, because a Good service result only means the server processed the Call service request. `getInputArgumentResults()` explains the status of each argument. Decode outputs only when the method result permits it, and check them against the signature. A batch of method calls is not atomic.
 
-The high-level calls set `ReturnDiagnostics=0` and so do not request `getInputArgumentDiagnosticInfos()`. To request diagnostics, build a `CallRequest` with your own `RequestHeader` and send it through `sendRequest(...)` or `sendRequestAsync(...)`. Servers may still omit them. A null or empty `getInputArgumentResults()` or `getInputArgumentDiagnosticInfos()` array does not mean the arguments passed validation.
+Every request the client creates carries the ReturnDiagnostics mask from its configuration, which asks for nothing unless you set one. With diagnostics requested, `CallResponse.getDiagnosticInfos()` explains each method result, and each result's `getInputArgumentDiagnosticInfos()` explains its inputs. Both refer to strings in the response header, so resolve them with `ResponseDiagnostics.of(response.getResponseHeader())`. Servers may still omit them. A null or empty `getInputArgumentResults()` or `getInputArgumentDiagnosticInfos()` array does not mean the arguments passed validation.
 
 <a id="failures-retries-and-ownership"></a>
 
@@ -101,7 +101,7 @@ AdjustSetpoint reports each failure in the method result, and when an argument c
 | `Delta` is NaN, infinite, or a null Variant | `Bad_InvalidArgument`, with `Bad_OutOfRange` as the input-argument result for `Delta` |
 | `Delta` is a String or another non-Double value, rejected by the SDK's argument checks | `Bad_InvalidArgument`, with `Bad_TypeMismatch` as the input-argument result for `Delta` |
 
-`adjustSetpoint` turns each of these into a `UaException` with the method result. When you need the per-argument status for a UI or a log, read `getInputArgumentResults()` from the raw `CallMethodResult`, or catch `UaMethodException` and call its `getInputArgumentResults()` when you use `UaMethod`.
+`adjustSetpoint` turns each of these into a `UaException` with the method result. When you need the per-argument status for a UI or a log, read `getInputArgumentResults()` from the raw `CallMethodResult`, or catch `UaMethodException` and call its `getInputArgumentResults()` when you use `UaMethod`. If the client asks for diagnostics, the tutorial server also explains each failure. A NaN `Delta` comes with "Delta must be a finite number" in `getInputArgumentDiagnostics()`, and an adjustment outside the range with "Setpoint must stay between 0.0 and 100.0" in `getDiagnostic()`.
 
 A timeout or exceptional completion leaves the outcome unknown, because a method may perform its side effects before the connection breaks. AdjustSetpoint is relative, so repeating a call that actually succeeded applies the delta twice. Retry only when the operation is idempotent or the application protocol supplies a transaction identifier or another way to determine the outcome. For AdjustSetpoint, reading Setpoint can tell you whether the call took effect, as long as nothing else changed it in the meantime.
 

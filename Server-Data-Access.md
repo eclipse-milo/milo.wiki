@@ -43,7 +43,10 @@ setpoint
                 throw new UaException(StatusCodes.Bad_TypeMismatch);
               }
               if (!Double.isFinite(newSetpoint) || newSetpoint < 0.0 || newSetpoint > 100.0) {
-                throw new UaException(StatusCodes.Bad_OutOfRange);
+                Diagnostic reason = Diagnostic.text("Setpoint must be between 0.0 and 100.0");
+
+                throw new UaException(
+                    StatusCodes.Bad_OutOfRange, "rejected setpoint " + newSetpoint, reason);
               }
             }
 
@@ -52,13 +55,23 @@ setpoint
         });
 ```
 
-The filter acts only on the Value attribute and passes every other attribute through unchanged. The `instanceof` check rejects anything that is not a single Double, which also enforces Setpoint's scalar shape. The range check rejects NaN, infinities, and values outside 0 to 100. The exception's status becomes the client's per-operation write result.
+The filter acts only on the Value attribute and passes every other attribute through unchanged. The `instanceof` check rejects anything that is not a single Double, which also enforces Setpoint's scalar shape. The range check rejects NaN, infinities, and values outside 0 to 100. The exception's status becomes the client's per-operation write result, and its `Diagnostic` explains the status, as the next section describes.
 
 The final `ctx.writeAttribute(...)` runs the remaining write filters and then stores the value. Calling `ctx.setAttribute(...)` here instead would skip the `writeAttribute` checks of later filters.
 
 Restart the server and write to Setpoint from a client. A write of `35.0` succeeds, and a client subscribed to Setpoint receives `35.0`. A write of `150.0` returns `Bad_OutOfRange` and leaves Setpoint unchanged. A String fails the `AttributeWriter`'s data type check with `Bad_TypeMismatch` before the filter runs, while a Double array passes that check and gets `Bad_TypeMismatch` from the filter.
 
 AdjustSetpoint bypasses the filter, because its handler updates Setpoint with `setValue(...)`, but it checks the same 0 to 100 range itself, as [Methods](Server-Methods) shows. Client writes and AdjustSetpoint calls now enforce the same limits.
+
+<a id="explain-a-failure-to-the-client"></a>
+
+## Explain a failure to the client
+
+A status says what failed, and a `Diagnostic` says why. Wherever your code throws a `UaException` during a read or a write, from an attribute filter, a value delegate, or the node itself, the managed address space records the exception's diagnostic for that operation. A client sees it only if its request asks for diagnostics with the ReturnDiagnostics mask in the request header. It then receives one entry per operation in the response's `diagnosticInfos`, and [Writing](Client-Writing#read-the-servers-explanation) shows how it reads them.
+
+`Diagnostic.text(...)` is enough for most failures. `Diagnostic.symbolic(namespaceUri, symbolicId)` adds an identifier from your own namespace that client code can match on, and `withInner(...)` passes along the status and diagnostic of an underlying device or server. Write the diagnostic for the client, and keep anything sensitive in the exception's message, which stays in the server log. The server's `DiagnosticsPolicy`, set with `OpcUaServerConfigBuilder.setDiagnosticsPolicy(...)`, has the last word. The default sends nothing to a client without an activated Session, and nothing for a security status such as `Bad_UserAccessDenied`.
+
+An address space that builds its own results reports through the operation context instead, with `context.getOperationDiagnostics().report(writeValue, diagnostic)`, passing the same `WriteValue` instance it received.
 
 ## Quality, timestamps, and freshness
 

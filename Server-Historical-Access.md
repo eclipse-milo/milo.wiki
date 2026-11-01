@@ -121,7 +121,8 @@ static RawHistoryService installHistoryProvider(OpcUaServer server) {
 
 The override requires these imports:
 
-- `OpcUaServer`, `Session`, and `DiagnosticsContext` from `org.eclipse.milo.opcua.sdk.server`.
+- `OpcUaServer` and `Session` from `org.eclipse.milo.opcua.sdk.server`.
+- `DiagnosticInfo` from `org.eclipse.milo.opcua.stack.core.types.builtin`.
 - `DefaultAttributeServiceSet` from `org.eclipse.milo.opcua.sdk.server.servicesets.impl`.
 - `ServiceRequestContext` from `org.eclipse.milo.opcua.stack.transport.server`.
 - `HistoryReadRequest`, `HistoryReadResponse`, `HistoryReadValueId`, and `HistoryReadResult` from `org.eclipse.milo.opcua.stack.core.types.structured`.
@@ -155,9 +156,10 @@ public HistoryReadResponse onHistoryRead(
       results[i] = namespace.release(session, nodes[i]);
     }
 
-    var diagnostics = new DiagnosticsContext<HistoryReadValueId>();
-    return new HistoryReadResponse(
-        createResponseHeader(request), results, diagnostics.getDiagnosticInfos(nodes));
+    // Releasing continuation points reports no per-operation diagnostics.
+    DiagnosticInfo[] diagnosticInfos = new DiagnosticInfo[0];
+
+    return new HistoryReadResponse(createResponseHeader(request), results, diagnosticInfos);
   } catch (UaException e) {
     session.getSessionDiagnostics().getHistoryReadCount().incrementErrorCount();
     session.getSessionDiagnostics().getTotalRequestCount().incrementErrorCount();
@@ -197,7 +199,7 @@ Milo's default HistoryRead and HistoryUpdate dispatch does not consult the `Acce
 
 ## When things go wrong
 
-Clients inspect both the service-level failure and each operation result, so make both meaningful. Empty data, unsupported mode, invalid cursor, denied history, and unavailable storage should not all collapse into the same Good, empty response. Keep diagnostics that help operators, but do not expose SQL, credentials, or other users' data.
+Clients inspect both the service-level failure and each operation result, so make both meaningful. Empty data, unsupported mode, invalid cursor, denied history, and unavailable storage should not all collapse into the same Good, empty response. Keep diagnostics that help operators, but do not expose SQL, credentials, or other users' data. To explain an operation's status to a client that asks for diagnostics, report a `Diagnostic` for the request item through `context.getOperationDiagnostics().report(...)`. A HistoryUpdate provider can also explain each value's result with `reportResults(...)` on the `HistoryUpdateContext`'s diagnostics.
 
 | Status | Level | When it applies |
 | --- | --- | --- |

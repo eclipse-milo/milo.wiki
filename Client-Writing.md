@@ -92,6 +92,43 @@ A rejected operation comes back as its own status, and the rest of the batch is 
 | An index-range status such as `Bad_IndexRangeInvalid` | The server does not support or cannot apply the index range in a `WriteValue`. | Check the range against the value's dimensions. |
 | `UaException` from the call | The service, transport, or Session failed, so the outcome may be unknown. | Follow the retry guidance below. |
 
+<a id="read-the-servers-explanation"></a>
+
+## Read the server's explanation
+
+A status says what failed. A server can also say why, with a diagnostic, but only when the client asks. Ask by adding `setReturnDiagnostics(...)` to the client configuration from [Connecting](Client-Connecting), for example `setReturnDiagnostics(ReturnDiagnostics.of(Field.SYMBOLIC_ID, Field.LOCALIZED_TEXT))`. The client then puts that mask in every request header it creates. The default, `ReturnDiagnostics.NONE`, asks for nothing.
+
+The tutorial server explains a rejected Setpoint with "Setpoint must be between 0.0 and 100.0". `writeValues(...)` returns only the statuses, so to read the explanation, write with `write(...)`, which returns the whole response, and resolve its diagnostics.
+
+<!-- snippet: snippets/ClientSnippets.java#write-diagnostics -->
+```java
+static void writeSetpointWithReason(OpcUaClient client, NodeId setpointId, double setpoint)
+    throws UaException {
+  DataValue dataValue = DataValue.valueOnly(Variant.ofDouble(setpoint));
+  var writeValue = new WriteValue(setpointId, AttributeId.Value.uid(), null, dataValue);
+
+  WriteResponse response = client.write(List.of(writeValue));
+  StatusCode status = requireNonNull(response.getResults())[0];
+
+  if (status.isGood()) {
+    return;
+  }
+
+  // The list is empty when the server returned no diagnostics.
+  ResponseDiagnostics diagnostics = ResponseDiagnostics.of(response.getResponseHeader());
+  List<@Nullable Diagnostic> perWrite = diagnostics.resolve(response.getDiagnosticInfos());
+
+  Diagnostic reason = perWrite.isEmpty() ? null : perWrite.get(0);
+  if (reason != null) {
+    throw new UaException(status, "Setpoint write failed", reason);
+  } else {
+    throw new UaException(status);
+  }
+}
+```
+
+A response refers to its strings by index into a table in its header, and `ResponseDiagnostics` resolves them. The resolved list has one entry per write, null for a write without a diagnostic, and it is empty when the server returned none. A server that does not support diagnostics, or whose policy withholds them, returns none, so treat a diagnostic as detail for people and logs, never as the result. When a whole request fails, the `UaException` that a blocking call throws carries the server's explanation in `getDiagnostic()`.
+
 <a id="retry-and-resource-ownership"></a>
 
 ## Retry only when the outcome is known
