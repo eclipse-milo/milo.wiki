@@ -85,7 +85,7 @@ The identity provider decides who the Session user is. Set it with `setIdentityP
 | Provider | Prerequisites and result |
 | --- | --- |
 | `AnonymousProvider` | Endpoint must advertise an anonymous token. The server still decides authorization. |
-| `UsernameProvider(username, password)` | Endpoint must offer a usable username token policy. On a None endpoint, both two-argument constructors (String password or `Supplier<byte[]>`) skip validation of the certificate that encrypts the username token. If you need None with encrypted tokens, use the matching three-argument overload with a real validator. |
+| `UsernameProvider(username, password)` | Endpoint must offer a usable username token policy. On a None endpoint, it checks the certificate that encrypts the password with the client's validator unless you pass it one of its own, sends no password to a certificate that validator refuses, and logs a WARN, once per provider, when the password goes out unencrypted on a None or Sign-only channel. |
 | `X509IdentityProvider(certificate, privateKey)` | Endpoint must offer a compatible certificate user-token policy. The server must accept the user certificate and proof of possession. |
 
 By default, `UsernameProvider` can select a username policy of None, which leaves the password unencrypted inside the token, so on a None or Sign-only channel the password crosses the wire in cleartext. Select SignAndEncrypt with certificate validation, or enforce an encrypted token policy and validate its encrypting certificate as described in [token-policy selection](Client-Security#match-endpoint-and-token-policies).
