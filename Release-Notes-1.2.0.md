@@ -11,6 +11,10 @@ The guide describes the `v1.2.0-RC1` tag at
 Recompile applications and extensions against one consistent Milo version. 1.2.0 includes
 source and binary compatibility breaks.
 
+The 1.2.0 release candidates included Reverse Connect. It was removed before the final 1.2.0
+release, so this guide does not cover it. Applications that adopted it during the release
+candidates must remove that code before upgrading to 1.2.0.
+
 ## New features
 
 ### ECC and RSA-DH security policies
@@ -21,10 +25,6 @@ Milo implements their SecureChannel paths and username and X.509 Session authent
 interoperability still depends on compatible certificates, token policies, and crypto providers.
 `SecurityPolicy.getProfile()` describes each policy's algorithm, certificate, and channel
 requirements.
-
-Milo clients must use forward OPC TCP for ECC or RSA-DH Sessions at this baseline.
-`ReverseTcpClientTransport` does not supply the channel thumbprint required by enhanced Session
-authentication. See [Transport extensions](#transport-extensions).
 
 To enable an ECC policy, provision compatible ECC application identities on both client and server,
 configure the server endpoint, and select it on the client. The default server username token
@@ -44,43 +44,6 @@ instance.
 See [Security policies](Security-Policies), the [stack security package][security-package], and the
 [client identity](#client-certificate-identity), [certificate group](#server-certificate-groups),
 and [token policy](#endpoints-and-user-token-policies) changes before enabling them.
-
-### Reverse Connect
-
-Clients can accept server-initiated OPC TCP connections. `OpcUaClient.createReverseConnect(...)`
-uses either a shared `ReverseConnectManager` plus selector or a pre-claimed connection.
-`ReverseConnectAcceptor` runs GetEndpoints discovery for each deduplicated candidate before
-creating a client.
-
-The manager owns the listener sockets. The application starts and stops the manager and
-disconnects delivered clients. Closing an acceptor or disconnecting one client does not stop the
-shared manager. Disconnecting a manager-backed client stops rearming and fails pending channel
-acquisition. A later explicit connect can register again.
-
-A pre-claimed connection is one-shot. After failure, create a new client from a new claim.
-Cancelling or exceptionally completing `ReverseConnectRegistration.connectionFuture()`
-(including `orTimeout`) removes its selector and closes a claim that can no longer be delivered.
-`CLAIMED` means ownership was reserved, so wait for the future before using the connection.
-For delivered-connection ownership and the `ReverseConnectRegistration.close()` race, see
-[Select, claim, and discover](Reverse-Connect#select-claim-and-discover).
-
-On the server, `OpcUaServer.addReverseConnectTarget(...)` registers a retrying outbound target and
-returns its control handle. Server attempts and custom retry policies run on the server executor.
-A rejected attempt startup reports `FAILED` with `Bad_ResourceUnavailable`. If attempt startup or
-retry evaluation is rejected, the target retries after its registration period without calling
-the custom policy. Keep callbacks short, because rejected listener dispatch can run inline on the
-submitting thread.
-
-Treat ReverseHello as an unauthenticated routing hint. Normal SecureChannel and Session checks
-authenticate the peer after the connection is claimed. Reverse Connect requires peer support and
-does not apply to HTTPS or WebSocket. See [Reverse Connect](Reverse-Connect) for selection,
-timeouts, and shutdown.
-
-ECC and RSA-DH Sessions are outside the supported baseline for Milo clients using Reverse Connect.
-Of the bundled client transports, only `OpcTcpClientTransport` defers channel-bound request
-construction and supplies the active channel thumbprint. `ReverseTcpClientTransport` inherits an
-empty thumbprint and eager request construction. Use forward OPC TCP for those policies. See
-[Transport extensions](#transport-extensions).
 
 ### Node instantiation
 
@@ -235,8 +198,8 @@ On a secured endpoint, a SecureChannel failure after Hello and Acknowledge can t
 and retry with a renewed server certificate. The trigger is not limited to certificate errors.
 The replacement must preserve endpoint URL, server ApplicationUri, GatewayServerUri, transport
 profile, policy, mode, and user-token policies. Its certificate must also pass the client's
-validator. Recovery requires a `ChannelStateObservable` transport, as implemented by TCP and
-reverse TCP.
+validator. Recovery requires a `ChannelStateObservable` transport, such as
+`OpcTcpClientTransport`.
 
 `OpcUaClient.create(String)` installs an `EndpointResolver`, but selects a None endpoint with
 anonymous access. Use the four-argument discovery-based `create` overload with a secured endpoint
@@ -965,11 +928,7 @@ overload builds immediately and preserves the existing request timeout. It does 
 channel. `OpcTcpClientTransport` supplies this override and bounds the channel wait by the
 supplied positive timeout, failing with `Bad_Timeout`. CreateSession and reactivation use the
 configured request timeout for that wait. The request header then bounds the response wait.
-
-At this baseline, `ReverseTcpClientTransport` inherits the eager default and does not override
-the channel thumbprint accessor. Do not infer channel-bound enhanced Session support from its
-basic connection lifecycle. See [ClientApplicationContext][client-context] and
-[UascResponseHandler][response-handler].
+See [ClientApplicationContext][client-context] and [UascResponseHandler][response-handler].
 
 ### Serialization
 
@@ -1225,8 +1184,8 @@ denial after a Session change clears values queued for the old Session through
 `setReadAccessResultAfterSessionChange(...)`. Ordinary application invalidation does not purge
 already queued values.
 
-The `OpcUaServerConfigImpl` canonical constructor adds both `reverseConnectTargets` and
-`accessControllerFactory`. Compatibility overloads remain.
+The `OpcUaServerConfigImpl` canonical constructor adds `accessControllerFactory`. Compatibility
+overloads remain.
 
 ### Deprecations
 

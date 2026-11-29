@@ -29,7 +29,6 @@
   - [Discovery](Server-Discovery)
   - [Historical access](Server-Historical-Access)
 - Feature guides
-  - [Reverse Connect](Reverse-Connect)
   - [GDS client](GDS-Client)
   - [Alias Names](Alias-Names)
 - [Reference](Reference)

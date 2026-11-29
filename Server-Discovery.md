@@ -61,7 +61,7 @@ On the client, the future returned by `getEndpoints` can fail with transport or 
 | Session activation fails | User token policy, credentials, identity validator. |
 | Server runs but disappears from LDS | Renewal results, LDS expiry, registration identity, lifecycle owner. |
 
-A local GetEndpoints check covers Milo discovery and address advertisement. It does not cover an external LDS product, secure registration policy, multicast discovery, or routing across your network. [Reverse Connect](Reverse-Connect) changes how the connection is established, but these checks still apply.
+A local GetEndpoints check covers Milo discovery and address advertisement. It does not cover an external LDS product, secure registration policy, multicast discovery, or routing across your network.
 
 ## Examples and reference
 
@@ -79,4 +79,4 @@ A local GetEndpoints check covers Milo discovery and address advertisement. It d
 
 Clients can now find the server and choose a secured endpoint. The last server topic, [Historical access](Server-Historical-Access), shows how to answer history requests when your application stores past values.
 
-Related: [Server SDK](Server) · [Client connecting](Client-Connecting) · [Reverse Connect](Reverse-Connect) · [Deployment](Deployment#bind-and-advertised-addresses)
+Related: [Server SDK](Server) · [Client connecting](Client-Connecting) · [Deployment](Deployment#bind-and-advertised-addresses)

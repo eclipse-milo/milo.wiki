@@ -239,6 +239,6 @@ Do not rely on a disconnected client to release its cursors.
 
 ## Next steps
 
-This completes the server guide. To have a server open the TCP connection to a listening client instead of waiting for clients to connect, continue with [Reverse Connect](Reverse-Connect), the first of the feature guides, or return to the [Server SDK](Server) overview.
+This completes the server guide. To have a Global Discovery Server issue your application's certificates and trust lists instead of managing them by hand, continue with [GDS client](GDS-Client), the first of the feature guides, or return to the [Server SDK](Server) overview.
 
 Related: [Client historical access](Client-Historical-Access) · [Capabilities and limitations](Capabilities-and-Limitations) · [Configuration](Configuration)

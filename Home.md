@@ -39,8 +39,8 @@ shows which parts your application must supply.
   thermostat as the example.
 - [Server SDK](Server): configure a server, build its address space, and connect it to live data,
   starting from the thermostat.
-- Feature guides: [Reverse Connect](Reverse-Connect), [GDS client](GDS-Client), and
-  [Alias Names](Alias-Names) cover optional OPC UA features.
+- Feature guides: [GDS client](GDS-Client) and [Alias Names](Alias-Names) cover optional OPC UA
+  features.
 - [Reference](Reference): look up exact rules and values for data types, encodings, security
   policies, configuration, and capabilities.
 - Operations: [Deployment](Deployment), [Troubleshooting](Troubleshooting), and

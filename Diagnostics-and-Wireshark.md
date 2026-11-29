@@ -173,7 +173,7 @@ The client issues other Reads during initialization, so match the CurrentTime No
 
 With the key file, the command decodes the CurrentTime ReadRequest and the matching ReadResponse. The response has a Good service result and a DateTime DataValue whose omitted StatusCode means Good. Without the key file, the same packets stay encrypted. Neither decode reports malformed OPC UA packets.
 
-At this baseline, the decryption procedure on this page applies to a client-side writer with Basic256Sha256 and SignAndEncrypt, decoded with TShark 4.4.19. Server-side writers, renewals, Reverse Connect, and the Wireshark GUI are outside its scope. Milo's support for the enhanced ECC and RSA-DH policies does not mean your Wireshark release can decrypt them. Record the capture-tool version, policy, and decoded result with your evidence.
+At this baseline, the decryption procedure on this page applies to a client-side writer with Basic256Sha256 and SignAndEncrypt, decoded with TShark 4.4.19. Server-side writers, renewals, and the Wireshark GUI are outside its scope. Milo's support for the enhanced ECC and RSA-DH policies does not mean your Wireshark release can decrypt them. Record the capture-tool version, policy, and decoded result with your evidence.
 
 ### If the capture does not decrypt
 

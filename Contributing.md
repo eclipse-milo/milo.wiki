@@ -16,7 +16,6 @@ This Wiki documents how to use Milo. Instructions for building and changing Milo
 ## Architecture
 
 - [Sampling framework](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/docs/architecture/sampling-framework.md)
-- [Reverse Connect](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/docs/architecture/reverse-connect.md)
 
 These links use the guide's 1.2 source baseline. When you contribute, follow the instructions in the branch you are changing.
 

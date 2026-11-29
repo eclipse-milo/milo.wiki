@@ -80,8 +80,6 @@ NodeIds from earlier pages.
 
 - [Data types](Data-Types): handle Variant, ExtensionObject, structures, and dynamic model
   discovery.
-- [Reverse Connect](Reverse-Connect): accept server-initiated TCP connections and own them. Use
-  forward OPC TCP for ECC or RSA-DH Sessions at this baseline.
 - [GDS client](GDS-Client): run discovery, application certificate, and trust management
   workflows against a Global Discovery Server.
 - [Alias Names](Alias-Names): discover named aliases and resolve their targets.

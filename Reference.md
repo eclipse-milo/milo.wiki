@@ -20,7 +20,7 @@ Reference pages hold the exact rules and values that the tutorials and guides re
 ## Elsewhere in the guide
 
 - [OPC UA concepts](OPC-UA-Concepts) defines the vocabulary that the reference pages use.
-- The feature guides, [Reverse Connect](Reverse-Connect), [GDS client](GDS-Client), and [Alias Names](Alias-Names), explain those features from setup to cleanup.
+- The feature guides, [GDS client](GDS-Client) and [Alias Names](Alias-Names), explain those features from setup to cleanup.
 - Server topics such as [Sampling](Server-Sampling), [Access control](Server-Access-Control), [Types and instantiation](Server-Types-and-Instantiation), and [Alarms and Conditions](Server-Alarms-and-Conditions) belong to the [Server SDK](Server) guide.
 - [Deployment](Deployment), [Troubleshooting](Troubleshooting), and [Diagnostics and Wireshark](Diagnostics-and-Wireshark) help once a program is running or failing.
 - [Release notes](Release-Notes) list new features and migration steps by release.

@@ -108,7 +108,6 @@ These gaps apply at this baseline:
 
 | Limitation | What to do |
 | --- | --- |
-| A Milo client using Reverse Connect (`ReverseTcpClientTransport`) does not supply the SecureChannel thumbprint that ECC and RSA-DH Session signatures require | Use client-initiated (forward) OPC TCP for those policies. See [Reverse Connect](Reverse-Connect#choose-a-connection-shape). |
 | The server uses a fixed security provider resolver and exposes no application setting for provider preference | No workaround. Plan for the default provider order described under [Cryptographic providers](#cryptographic-providers). |
 
 ## Examples and reference

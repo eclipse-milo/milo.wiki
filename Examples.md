@@ -22,7 +22,7 @@ The expected results below assume you launch each class from the command line wi
 
 ## Client learning path
 
-Start with the first seven examples in order. Reverse Connect, GDS, and Alias Names are optional extensions. Each guide explains results, errors, and ownership in more detail.
+Start with the first seven examples in order. GDS and Alias Names are optional extensions. Each guide explains results, errors, and ownership in more detail.
 
 | Task | Runnable example | Guide |
 | --- | --- | --- |
@@ -33,7 +33,6 @@ Start with the first seven examples in order. Reverse Connect, GDS, and Alias Na
 | Call a method | [MethodExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/MethodExample.java) | [Methods](Client-Methods) |
 | Receive events | [SubscriptionEventExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionEventExample.java) | [Subscriptions](Client-Subscriptions) |
 | Read and write custom types | [ReadWriteCustomDataTypeNodeExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java) | [Data types](Data-Types) |
-| Reverse Connect | [ReverseConnectExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReverseConnectExample.java) | [Reverse Connect](Reverse-Connect) |
 | GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
 | Find aliases | [AliasNamesExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java) | [Alias Names](Alias-Names) |
 
@@ -49,7 +48,7 @@ The first seven entries use the local example server and produce these results.
 
 Compare these results with the operation status checks in the topic guides. Several examples hard-code namespace index 2 for ExampleServer, but your application must resolve its server's namespace URI instead, as [Your first client](First-Client) does.
 
-ReverseConnectExample owns a local server and listener. It prints a connected endpoint, state, and current time. AliasNamesExample resolves `Demo.%`, reads a resolved target, and reports category information from the optional verbose Method. GdsPullExample requires the external setup below.
+AliasNamesExample resolves `Demo.%`, reads a resolved target, and reports category information from the optional verbose Method. GdsPullExample requires the external setup below.
 
 ## Server learning path
 

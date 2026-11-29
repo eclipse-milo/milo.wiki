@@ -136,7 +136,7 @@ static void runClient(String endpointUrl) throws Exception {
 
 The inner `finally` disconnects the client. The outer one releases the event loop, executors, and timers that Milo shares across every client and server in the process, and it runs even when `connect` fails, because discovery already started them. Release shared resources only at process shutdown, never from a component while another Milo client or server still uses them.
 
-If you supplied executors, listeners, certificate stores, or a shared reverse-connect manager, you keep ownership. Close them at application shutdown after their users stop, because disconnecting a client leaves them open. Do not block transport callbacks or subscription listeners waiting for work that needs the same executors.
+If you supplied executors, listeners, or certificate stores, you keep ownership. Close them at application shutdown after their users stop, because disconnecting a client leaves them open. Do not block transport callbacks or subscription listeners waiting for work that needs the same executors.
 
 ## Examples and reference
 

@@ -144,9 +144,6 @@ Register managed namespaces before startup so the server owns their lifecycle. I
 server.addLifecycleParticipant(namespace);
 try {
   server.startup().get(10, TimeUnit.SECONDS);
-  if (server.getBoundEndpoints().isEmpty()) {
-    throw new IllegalStateException("server has no bound endpoint");
-  }
   // Application work runs here while the server owns the namespace lifecycle.
 } finally {
   server.shutdown().get(10, TimeUnit.SECONDS);
@@ -155,13 +152,11 @@ try {
 
 Your service does its work, or waits for its own shutdown signal, inside the `try`, as the tutorial's `main` method waits for Enter. Report readiness only after startup succeeds. Once the server owns the namespace, do not call `namespace.startup()` or `namespace.shutdown()` yourself.
 
-Without Reverse Connect targets the bound-endpoint guard is redundant, because startup already fails when nothing binds. Omit it for a Reverse Connect-only server, which can start with no bound endpoint when at least one target is schedulable, and inspect its targets and connection progress as described in [Reverse Connect](Reverse-Connect#configure-server-targets-and-retries).
-
 If shutdown also fails, this fragment loses the startup exception. Production error reporting should keep both, for example by adding one as a suppressed exception of the other.
 
 Participants start in registration order, after core facilities are ready and before the server listens. If startup fails, only participants whose startup completed normally get a rollback shutdown, in reverse order, so a participant that throws must clean up its own partial allocations. Registering a participant twice, or after startup begins, is an error. Before startup, `removeLifecycleParticipant(...)` transfers ownership back to the application.
 
-Shutdown rejects new Sessions, stops Reverse Connect activity, unbinds endpoints, and closes Sessions. It then tears down application participants before the standard address space. Every started participant gets a cleanup attempt. A participant may request shutdown from its startup callback, but it must not wait for the returned future.
+Shutdown rejects new Sessions, unbinds endpoints, and closes Sessions. It then tears down application participants before the standard address space. Every started participant gets a cleanup attempt. A participant may request shutdown from its startup callback, but it must not wait for the returned future.
 
 A server instance is terminal after failure or shutdown. Calling `startup()` again can return the original future, but it does not restart the listener. To restart, build a new server and new owned resources.
 
@@ -173,7 +168,7 @@ Startup does not require every configured endpoint, so a server can start with l
 | --- | --- | --- |
 | A startup warning, and a secure endpoint is missing from the bound and advertised endpoints | Its security provider is unusable, managed certificate selection found no compatible identity, or an enhanced policy rejected an incompatible fixed certificate | Fix the certificate or policy. A None endpoint can still bind while the secure endpoint is omitted. |
 | `Failed to bind endpoint` at WARN, but startup succeeds | One listener could not bind, for example because its port is in use, while another bound | Compare `getBoundEndpoints()` with your requirements. Advertisements can still include the configuration that failed to bind. |
-| Startup fails with `Bad_ConfigurationError` | Nothing bound and no Reverse Connect target is schedulable, or Session-capable endpoint selection keys collide | Free the port or fix the bind address, or make the endpoint configurations distinct. |
+| Startup fails with `Bad_ConfigurationError` | Nothing bound, or Session-capable endpoint selection keys collide | Free the port or fix the bind address, or make the endpoint configurations distinct. |
 | Session activation fails with `Bad_IdentityTokenInvalid` | The validator rejected the credential on the encrypted Basic256Sha256 username-token path | Check the credential and the validator. |
 | Session activation fails with `Bad_UserAccessDenied` | Other username-token paths can report a rejected credential this way | Inspect the actual activation result instead of matching one status. |
 | A request fails with `Bad_TooManyOperations` | The request exceeds a service-level limit such as `getMaxNodesPerRead()` | Split the request on the client, or raise the limit if the application can serve it. |

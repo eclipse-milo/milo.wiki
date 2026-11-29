@@ -49,8 +49,6 @@ If a container or NAT maps a different external port, the advertised port is wro
 
 When a remote connection fails, check both URLs the client uses, the initial discovery URL and the endpoint URL that discovery returns. If GetEndpoints succeeds and the connection then fails, the selected advertised endpoint is often unreachable.
 
-Reverse Connect turns the connection around. Allow the server to reach the client's listener and configure routing selectors. The SecureChannel and Session that follow still need normal peer and user validation. See [Reverse Connect](Reverse-Connect).
-
 ### Connection limits
 
 The OPC TCP connection limits are enabled process-wide by default and apply to every non-loopback remote address. Loopback is exempt, so a loopback load test does not exercise them.
@@ -121,10 +119,10 @@ static void stopServer(OpcUaServer server) {
 
 The stack's shared threads are daemon threads and do not keep the JVM alive, so `main` waits on the latch until the service manager stops the process and the hook finishes. The hook is registered before startup, so it also cleans up when startup fails. The startup exception ends `main`, the JVM exits, and the hook shuts the server down. After startup, the method compares the bound endpoints with the configured ones, because startup can succeed with some endpoints unbound. It treats every configured endpoint as required, so if some are optional, compare against the set you need.
 
-An application that also runs clients, Reverse Connect, or its own stores extends the shutdown path in this order.
+An application that also runs clients or its own stores extends the shutdown path in this order.
 
 1. Stop accepting new application work. Stop application-owned enrollment, registration, and device tasks that can create more work.
-2. Delete subscriptions and other resources whose immediate cleanup matters. Then disconnect clients with `disconnect()` or await `disconnectAsync()`. Include clients whose connection attempt failed, because they keep trying to connect, including configured endpoint-resolution work, until you disconnect them. Stop accepting or creating Reverse Connect work according to the listener and target ownership described in [Reverse Connect](Reverse-Connect).
+2. Delete subscriptions and other resources whose immediate cleanup matters. Then disconnect clients with `disconnect()` or await `disconnectAsync()`. Include clients whose connection attempt failed, because they keep trying to connect, including configured endpoint-resolution work, until you disconnect them.
 3. Await `server.shutdown()`. This also stops its registered lifecycle participants.
 4. Close application-owned stores, trust-list watchers, listeners, and executors after their users have stopped. Keep these cleanup paths active after a partial startup failure.
 5. At final process shutdown, after every Milo component has stopped, call `Stack.releaseSharedResources()`. Never call it while another client or server in the process still needs the shared resources.
@@ -137,7 +135,7 @@ Use bounded waits and record cleanup failures. Keep the total wait below the ser
 
 ## Verify the deployment
 
-First check what the server bound and advertised. Compare `server.getBoundEndpoints()` with the intended endpoint configurations, as the service method above does. When an endpoint fails to bind, the server logs WARN "Failed to bind endpoint" and skips it. Startup can still succeed if another endpoint binds or a Reverse Connect target can be scheduled. Advertisements come from resolved endpoints, not the bound set, so a failed bind can leave an advertised URL with no listener. Check the discovery results as well as the bound set. For endpoints excluded during certificate or policy resolution, look for WARN "Omitting endpoint advertisement".
+First check what the server bound and advertised. Compare `server.getBoundEndpoints()` with the intended endpoint configurations, as the service method above does. When an endpoint fails to bind, the server logs WARN "Failed to bind endpoint" and skips it. Startup can still succeed if another endpoint binds. Advertisements come from resolved endpoints, not the bound set, so a failed bind can leave an advertised URL with no listener. Check the discovery results as well as the bound set. For endpoints excluded during certificate or policy resolution, look for WARN "Omitting endpoint advertisement".
 
 Then move to a host on the client network and repeat the tutorial's operations with the deployed endpoint, its security policy, and the intended user identity. For the thermostat, that means four checks.
 
@@ -180,4 +178,4 @@ Use [Your first client](First-Client) for finite client work and [Your first ser
 
 Your server now passes the tutorial's checks from the client network. When a check fails, or a client reports an error later, continue with [Troubleshooting](Troubleshooting), which starts from the symptom and finds the boundary that failed.
 
-Related: [Server configuration](Server-Configuration) · [Server security](Server-Security) · [Client connecting](Client-Connecting) · [Reverse Connect](Reverse-Connect) · [Diagnostics and Wireshark](Diagnostics-and-Wireshark) · [Reference](Reference)
+Related: [Server configuration](Server-Configuration) · [Server security](Server-Security) · [Client connecting](Client-Connecting) · [Diagnostics and Wireshark](Diagnostics-and-Wireshark) · [Reference](Reference)

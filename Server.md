@@ -51,7 +51,6 @@ Read these pages in order the first time. The early pages extend the thermostat 
 ## Further topics
 
 - [Data types](Data-Types): map OPC UA values to Java types, and register codecs for custom structures.
-- [Reverse Connect](Reverse-Connect): have the server open connections to clients.
 - [Alias Names](Alias-Names): publish named aliases for nodes.
 - [Examples](Examples): find runnable server programs and their prerequisites.
 - [Deployment](Deployment): bind, advertise, and restart a server outside your workstation.
