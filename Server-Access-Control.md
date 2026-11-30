@@ -1,6 +1,6 @@
 <a id="server-access-control"></a>
 
-> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
+> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2). [Role permissions](#role-permissions) describes behavior added after 1.2.0-RC4; see the [1.2.0 release notes](Release-Notes-1.2.0#role-permissions).
 
 After [Server security](Server-Security), every Session on the thermostat carries an authenticated user, but any of those users can still change Setpoint and call AdjustSetpoint. This page shows how to decide what each Session may do, for example letting only operators make those changes, and how to keep sampled read permissions current when your policy changes.
 
@@ -8,7 +8,7 @@ After [Server security](Server-Security), every Session on the thermostat carrie
 
 Milo authorizes in three layers. The identity validator described in [Server security](Server-Security) establishes an `Identity` for a Session. A `RoleMapper` maps that identity, and optionally the client's application URI and endpoint, to role NodeIds. Then the access controller checks each service operation against the node's effective attributes for that Session, such as `UserAccessLevel` and `UserExecutable`. Authentication success alone does not grant or deny an operation, because the decision comes from those attributes.
 
-Roles and `RolePermissions` metadata do not change `UserAccessLevel`, `UserWriteMask`, `UserExecutable`, or `UserRolePermissions` on ordinary `UaNode` instances, so your application exposes them from its own policy, usually through attribute filters that consult the current Session. `Session.getRoleIds()` consults the role mapper on each call, so a filter that asks for roles always sees the current mapping.
+Every `UaNode` derives `UserRolePermissions`, `UserAccessLevel`, `UserWriteMask`, and `UserExecutable` for a Session from its `RolePermissions`, as described under [Role permissions](#role-permissions). Your application can narrow them further from its own policy, usually through attribute filters that consult the current Session. `Session.getRoleIds()` consults the role mapper on each call, so a filter that asks for roles always sees the current mapping.
 
 The default controller uses these attributes.
 
@@ -18,15 +18,34 @@ The default controller uses these attributes.
 | `AccessLevel`, then `UserAccessLevel` | CurrentRead and CurrentWrite for Value reads and writes. |
 | `UserWriteMask` | Non-Value attribute writes. |
 | `UserExecutable` | Method execution. |
-| `UserRolePermissions` | Role permissions for Browse, Call, AddReferences, DeleteReferences, DeleteNodes, and certain protected attributes. Call checks roles only when both the Object and Method expose this attribute, and then requires Call permission on both. |
+| `UserRolePermissions` | Role permissions for Browse, Read and Write of a Variable's Value, other attribute writes, Call, AddReferences, DeleteReferences, DeleteNodes, and the `RolePermissions` and `Historizing` attributes. Call requires the Call permission on the Object and on the Method, on each that has role permissions. |
 
-A role check runs only when the Session has roles and the node exposes user role permissions. Missing metadata is not deny-by-default, so `RolePermissions` alone is not an access policy. Check every operation your policy intends to restrict, including Method calls and browsing.
+### Role permissions
+
+Setting `RolePermissions` on a `UaNode` is an access policy on its own. Every `UaNode` starts with `RolePermissionsSupport.derivedUserRolePermissionsFilter()` at the front of its filter chain, which answers a Session's `UserRolePermissions` with the node's entries for that Session's roles. When the Session has roles, the default controller checks each operation against them ([Part 3 §8.55](https://reference.opcfoundation.org/specs/OPC-10000-3/8.55)): Read and Write for a Variable's Value, WriteAttribute for writes of attributes other than Value, `Historizing`, and `RolePermissions`, WriteHistorizing and WriteRolePermissions for those two, and Browse, Call, and the node management permissions. The Read and Write checks follow the `AccessLevel` and `UserAccessLevel` checks, so `Bad_NotReadable` and `Bad_NotWritable` still come first. A node with neither `RolePermissions` nor `UserRolePermissions` is decided from its access attributes alone, because missing metadata is not deny-by-default.
+
+The user attributes report the same decisions. Permissions only remove bits from what the node, or a filter further down its chain, answers. They never add any.
+
+| Attribute | Bit | Removed when the Session's roles lack |
+| --- | --- | --- |
+| `UserAccessLevel` | CurrentRead | Read |
+| `UserAccessLevel` | CurrentWrite | Write |
+| `UserAccessLevel` | HistoryRead | ReadHistory |
+| `UserAccessLevel` | HistoryWrite | all of InsertHistory, ModifyHistory, and DeleteHistory |
+| `UserWriteMask` | Historizing | WriteHistorizing |
+| `UserWriteMask` | RolePermissions | WriteRolePermissions |
+| `UserWriteMask` | every other bit | WriteAttribute |
+| `UserExecutable` | true becomes false | Call |
+
+To grant a role more, change the node's `RolePermissions`; a filter can only take rights away. A filter added ahead of the derived one with `addFirst` changes what a client reads of these attributes, but the controller still checks the permission. The derived filter steps aside on a node that carries its own `FallbackUserRolePermissionsFilter`, as the restricted diagnostics nodes do.
+
+Without a role mapper, a Session has only the implicit Anonymous role, and `UserRolePermissions` lists the node's entries for it. Reading `RolePermissions` needs ReadRolePermissions, and writing `RolePermissions` or `Historizing` needs WriteRolePermissions or WriteHistorizing, granted to `WellKnownRole_Anonymous`. `UserWriteMask` drops those two bits to match. The controller performs no other role checks, and `UserAccessLevel`, `UserExecutable`, and the rest of `UserWriteMask` keep the node's values.
 
 ## Let only operators change Setpoint
 
 On the thermostat, any user should be able to read Temperature and Setpoint, but only operators should write Setpoint or call AdjustSetpoint. That takes a role mapper that recognizes operators and an attribute filter that narrows the effective attributes for everyone else.
 
-The role mapper gives usernames in an application-supplied `operators` set the Operator well-known role and other usernames the AuthenticatedUser role. Every other identity, including anonymous, gets the Anonymous role, so the anonymous and unknown-user cases are explicit and cannot pick up rights by accident. Without a mapper installed through `OpcUaServerConfigBuilder.setRoleMapper(...)`, `Session.getRoleIds()` is empty and the default controller performs no role checks.
+The role mapper gives usernames in an application-supplied `operators` set the Operator well-known role and other usernames the AuthenticatedUser role. Every other identity, including anonymous, gets the Anonymous role, so the anonymous and unknown-user cases are explicit and cannot pick up rights by accident. Without a mapper installed through `OpcUaServerConfigBuilder.setRoleMapper(...)`, `Session.getRoleIds()` is empty and the default controller checks role permissions only for reading and writing `RolePermissions` and writing `Historizing`, as described under [Role permissions](#role-permissions).
 
 <!-- snippet: snippets/ServerSnippets.java#role-mapper -->
 ```java
@@ -131,7 +150,7 @@ This static change applies to everyone. A per-Session filter should instead inva
 
 `invalidateReadAccess(ReadAccessScope)` accepts scopes created by `ReadAccessScope.node(...)`, `nodes(...)`, `namespace(...)`, or `matching(...)`, and `forSession(session)` narrows any scope to one Session. The NodeId, Session, and server-wide overloads are shortcuts. A matching predicate runs under the cache write lock, so it must be fast and nonblocking.
 
-The SDK invalidates relevant cached state on Session identity or endpoint changes, subscription transfers, and Session closure. Your application invalidates its own changes to roles, ACLs, device locks, effective attributes, and custom policy inputs.
+The SDK invalidates relevant cached state on Session identity or endpoint changes, subscription transfers, and Session closure. Your application invalidates its own changes to roles, `RolePermissions`, ACLs, device locks, effective attributes, and custom policy inputs.
 
 Invalidation only drops decisions and notifies listeners. It does not wake samplers, cancel in-flight device reads, immediately update all items, or purge queued notifications, so Good values queued before an ordinary revocation can still be delivered. SDK Session identity or endpoint changes and transfers do discard affected queued values before rechecking. Republish messages already sent remain.
 
@@ -149,6 +168,8 @@ Each operation gets its own status, so inspect per-operation results even when t
 | `Bad_SecurityModeInsufficient` | Controller-checked services, including CreateMonitoredItems | `AccessRestrictions` require signing or encryption the channel does not provide. |
 
 If a sampled item keeps delivering values after you revoke read access, check whether the sampler uses the cached policy and whether you called `invalidateReadAccess` for the affected scope.
+
+If a node disappears from Browse for some Sessions, check whether its `RolePermissions` grant their roles Browse. A node whose permissions grant a role Read but not Browse is hidden from that role's Sessions.
 
 ## Known limitations
 
