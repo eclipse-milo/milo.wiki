@@ -280,6 +280,20 @@ binary dictionary reader now uses 64 nodes per Read when the effective MaxNodesP
 unavailable. Milo 1.1.x used one when the advertised value was zero. See
 [Recovery and limits](Client-Recovery-and-Limits).
 
+### Session retry policy
+
+After `connect()`, the client retries every failed attempt to create, activate, or recover its
+Session for as long as it stays connected. `SessionActivityListener.onSessionAttemptFailed`
+reports each failure with the step that failed. To stop retrying, set a `SessionRetryPolicy` with
+`OpcUaClientConfigBuilder.setSessionRetryPolicy(...)`. The client asks it before each retry, and
+when it declines, the client disconnects and `connect()` fails with the attempt's failure.
+`SessionRetryPolicy.UNLESS_IDENTITY_REJECTED` stops when the server refuses the client's identity,
+so a server that locks accounts after repeated failed logins does not lock the client's.
+
+1.2.0-RC4 advised calling `disconnectAsync()` from `onSessionAttemptFailed` to stop the retries.
+That callback can run after the next attempt has already sent the refused identity again, so use a
+retry policy instead.
+
 ## Changes that may require code changes
 
 | Change | Who is affected |
