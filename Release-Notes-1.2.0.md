@@ -1029,6 +1029,15 @@ including whitespace, and defaults to 2 MiB even when configured as zero or less
 MaxRecursionDepth defaults to 128 and bounds buffered containers and nested ExtensionObjects.
 Violations report `Bad_EncodingLimitsExceeded`.
 
+Structures now count against MaxRecursionDepth (128 by default) in Binary, XML, and JSON. Each
+structure is a level, including the body of each ExtensionObject, and the count adds up across
+nested ExtensionObjects. A value nested deeper fails with `Bad_EncodingLimitsExceeded`, and a Write
+of such a value returns that status instead of `Bad_TypeMismatch`. The Binary and XML decoders had
+no structure limit, and the JSON decoder allowed up to 511 levels. Raise MaxRecursionDepth in the
+`EncodingLimits` if your data nests deeper. A codec that nests a structure by calling another
+codec's `decode` or `encode` directly is not counted; call `UaDecoder.decodeStruct` or
+`UaEncoder.encodeStruct` instead.
+
 JSON QualifiedNames such as `2:Name` now decode to namespace index 2 and name `Name`. Milo
 1.1.x treated the whole string as a namespace 0 name. Numeric indexes above 65535 fail with
 `Bad_DecodingError`.
