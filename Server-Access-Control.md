@@ -18,11 +18,11 @@ The default controller uses these attributes.
 | `AccessLevel`, then `UserAccessLevel` | CurrentRead and CurrentWrite for Value reads and writes. |
 | `UserWriteMask` | Non-Value attribute writes. |
 | `UserExecutable` | Method execution. |
-| `UserRolePermissions` | Role permissions for Browse, Read and Write of a Variable's Value, other attribute writes, Call, AddReferences, DeleteReferences, DeleteNodes, and the `RolePermissions` and `Historizing` attributes. Call requires the Call permission on the Object and on the Method, on each that has role permissions. |
+| `UserRolePermissions` | Role permissions for Browse, Read and Write of a Variable's Value, reads of other attributes, other attribute writes, Call, AddReferences, DeleteReferences, DeleteNodes, and the `RolePermissions` and `Historizing` attributes. Call requires the Call permission on the Object and on the Method, on each that has role permissions. |
 
 ### Role permissions
 
-Setting `RolePermissions` on a `UaNode` is an access policy on its own. Every `UaNode` starts with `RolePermissionsSupport.derivedUserRolePermissionsFilter()` at the front of its filter chain, which answers a Session's `UserRolePermissions` with the node's entries for that Session's roles. When the Session has roles, the default controller checks each operation against them ([Part 3 §8.55](https://reference.opcfoundation.org/specs/OPC-10000-3/8.55)): Read and Write for a Variable's Value, WriteAttribute for writes of attributes other than Value, `Historizing`, and `RolePermissions`, WriteHistorizing and WriteRolePermissions for those two, and Browse, Call, and the node management permissions. The Read and Write checks follow the `AccessLevel` and `UserAccessLevel` checks, so `Bad_NotReadable` and `Bad_NotWritable` still come first. A node with neither `RolePermissions` nor `UserRolePermissions` is decided from its access attributes alone, because missing metadata is not deny-by-default.
+Setting `RolePermissions` on a `UaNode` is an access policy on its own. Every `UaNode` starts with `RolePermissionsSupport.derivedUserRolePermissionsFilter()` at the front of its filter chain, which answers a Session's `UserRolePermissions` with the node's entries for that Session's roles. When the Session has roles, the default controller checks each operation against them ([Part 3 §8.55](https://reference.opcfoundation.org/specs/OPC-10000-3/8.55)): Read and Write for a Variable's Value, Browse for reads of every other attribute except `RolePermissions` and `UserRolePermissions`, NodeId and NodeClass included, ReadRolePermissions for reads of `RolePermissions`, WriteAttribute for writes of attributes other than Value, `Historizing`, and `RolePermissions`, WriteHistorizing and WriteRolePermissions for those two, and Browse, Call, and the node management permissions. An event MonitoredItem names its notifier's EventNotifier attribute, so it fails at creation with `Bad_UserAccessDenied` when the Session can't browse the notifier. The Read and Write checks follow the `AccessLevel` and `UserAccessLevel` checks, so `Bad_NotReadable` and `Bad_NotWritable` still come first. A node with neither `RolePermissions` nor `UserRolePermissions` is decided from its access attributes alone, because missing metadata is not deny-by-default.
 
 The user attributes report the same decisions. Permissions only remove bits from what the node, or a filter further down its chain, answers. They never add any.
 
@@ -126,7 +126,7 @@ Authorization filters such as `OperatorOnlyFilter` run on every attribute read o
 
 ## Data MonitoredItems
 
-A data MonitoredItem can be created even when CurrentRead is denied. The item then reports `Bad_NotReadable` or `Bad_UserAccessDenied`, with no value, through Publish. Creation does fail for insufficient channel security. An event item has no sampled DataValue to carry a denial, so creation rejects a denied event-monitoring request.
+A data MonitoredItem can be created even when read access is denied. The item then reports `Bad_NotReadable` or `Bad_UserAccessDenied`, with no value, through Publish. Creation does fail for insufficient channel security. An event item has no sampled DataValue to carry a denial, so creation rejects a denied event-monitoring request.
 
 Each data item keeps a read-access decision. `setValue()` gates delivery on that stored decision and does not perform a new permission check, and framework sampling refreshes the decision before a cycle. After access is restored, the next value can be reported even if it equals the value seen before denial.
 
@@ -163,13 +163,13 @@ Each operation gets its own status, so inspect per-operation results even when t
 | Status | Where it appears | Cause |
 | --- | --- | --- |
 | `Bad_NotReadable` | Read, or a data MonitoredItem's notifications | The Variable's `AccessLevel` lacks CurrentRead. |
-| `Bad_UserAccessDenied` | Read, Write, Call, or a data MonitoredItem's notifications | The Session's `UserAccessLevel` lacks CurrentRead or CurrentWrite, `UserExecutable` is false, or a role permission check failed. |
+| `Bad_UserAccessDenied` | Read, Write, Call, a data MonitoredItem's notifications, or CreateMonitoredItems for an event item | The Session's `UserAccessLevel` lacks CurrentRead or CurrentWrite, `UserExecutable` is false, or a role permission check failed, including Browse for a read of an attribute other than Value, `RolePermissions`, and `UserRolePermissions`. |
 | `Bad_NotWritable` | Write | The Variable's `AccessLevel` lacks CurrentWrite. |
 | `Bad_SecurityModeInsufficient` | Controller-checked services, including CreateMonitoredItems | `AccessRestrictions` require signing or encryption the channel does not provide. |
 
 If a sampled item keeps delivering values after you revoke read access, check whether the sampler uses the cached policy and whether you called `invalidateReadAccess` for the affected scope.
 
-If a node disappears from Browse for some Sessions, check whether its `RolePermissions` grant their roles Browse. A node whose permissions grant a role Read but not Browse is hidden from that role's Sessions.
+If a node disappears from Browse for some Sessions, check whether its `RolePermissions` grant their roles Browse. A node whose permissions grant a role Read but not Browse is hidden from that role's Sessions, and those Sessions can read only its Value, its `UserRolePermissions`, and, given ReadRolePermissions, its `RolePermissions`. The client's `AddressSpace.getNode()` fails for such a node; read its Value by NodeId instead.
 
 ## Known limitations
 
@@ -178,7 +178,7 @@ At this baseline, the default controller does not cover every service.
 - HistoryRead, HistoryUpdate, AddNodes, and TranslateBrowsePathsToNodeIds have no controller check. Enforce policy for those operations in your address space. For history, see [Historical access](Server-Historical-Access#access-checks-errors-and-cleanup).
 - Path translation can resolve a NodeId that Browse hides.
 - BrowseNext returns the remainder that Browse already filtered and does not recheck access, so permissions revoked between pages do not filter those references.
-- Per-event authorization is application work.
+- Per-event authorization is application work. The default controller does not check the ReceiveEvents permission ([#2393](https://github.com/eclipse-milo/milo/issues/2393)).
 
 ## Examples and reference
 
