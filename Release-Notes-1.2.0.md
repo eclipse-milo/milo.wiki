@@ -302,6 +302,7 @@ retry policy instead.
 | [Server certificate groups](#server-certificate-groups) | Servers, custom certificate group or manager implementations, and custom or subclassed certificate validators |
 | [Custom trust list managers](#custom-trust-list-managers) | Custom `TrustListManager` implementations, subclasses of the built-in managers, and file-store users with hidden trust material |
 | [Certificate revocation checking](#certificate-revocation-checking) | Applications validating CA-issued peers, including default validators with CRLs; users of `--add-opens` or revocation flags |
+| [Client certificate validation statuses](#client-certificate-validation-statuses) | Clients that match the status of a rejected server certificate; custom server validators that call `CertificateValidationUtil.buildTrustedCertPath` |
 | [Endpoints and user token policies](#endpoints-and-user-token-policies) | Servers with endpoint aliases or ECC username policies; custom username choosers and X.509 identities |
 | [Security algorithm and policy APIs](#security-algorithm-and-policy-apis) | Code that uses `SecurityAlgorithm` or `SecurityPolicy` directly; custom identity providers and subclasses of built-in providers |
 | [Event routing](#event-routing) | Servers that emit events or manage event items |
@@ -515,9 +516,34 @@ validators or the public JDK PKIX APIs.
 
 `DefaultServerCertificateValidator` now masks `Bad_CertificateRevocationUnknown` and
 `Bad_CertificateIssuerRevocationUnknown` as `Bad_SecurityChecksFailed`. Untrusted and revoked
-certificates were already masked. Path-building failures retain `Bad_SecurityChecksFailed`,
-as in 1.1.x. The client validator retains the builder exception as the cause, but the server
-validator omits it. Update code that matches the newly masked revocation statuses.
+certificates were already masked. The server validator reports every path-building failure as
+`Bad_SecurityChecksFailed`, as in 1.1.x, and omits the path builder's exception. The client
+validator now reports some of these failures with their own statuses. See
+[Client certificate validation statuses](#client-certificate-validation-statuses). Update code
+that matches the newly masked revocation statuses.
+
+### Client certificate validation statuses
+
+`DefaultClientCertificateValidator` now reports two failures to build a trusted path with the
+statuses OPC 10000-4 §6.1.3 assigns them. 1.1.x reported both as `Bad_SecurityChecksFailed`.
+
+| The server's certificate chain | 1.1.x | 1.2.0 |
+| --- | --- | --- |
+| Is complete and validly signed, its root is in neither the trust list nor the issuer list, and no certificate in it is trusted | `Bad_SecurityChecksFailed` | `Bad_CertificateUntrusted` |
+| Needs a CA certificate that is in neither the chain nor the trust or issuer list | `Bad_SecurityChecksFailed` | `Bad_CertificateChainIncomplete` |
+
+Other path-building failures, such as an invalid signature or an expired CA certificate, still
+report `Bad_SecurityChecksFailed`. In every case the validator quarantines the chain;
+`Bad_CertificateChainIncomplete` and `Bad_SecurityChecksFailed` keep the path builder's exception
+as their cause. If your application matches `Bad_SecurityChecksFailed` to recognize a rejected
+server certificate, for example on a `connect()` failure or from `UsernameProvider`, match these
+two statuses as well. For `Bad_CertificateChainIncomplete`, the exception message names the
+missing CA. Add it to the client's trust or issuer list, or configure the server to send its full
+chain.
+
+`DefaultServerCertificateValidator` is unchanged and reports both to clients as
+`Bad_SecurityChecksFailed`, as Part 4 requires of a Server. A custom server validator that calls
+`CertificateValidationUtil.buildTrustedCertPath` and rethrows its status should do the same.
 
 ### Endpoints and user token policies
 

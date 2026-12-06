@@ -102,10 +102,13 @@ The client validator quarantines chains that fail trusted-path building, but it 
 
 | Failure | Status | Quarantined? |
 | --- | --- | --- |
-| PKIX cannot build a trusted path, including an empty trust list | Can report `Bad_SecurityChecksFailed` | Yes |
-| A built path contains no trusted certificate | `Bad_CertificateUntrusted` | Yes |
+| An issuing CA is in neither the server's chain nor the trust or issuer list | `Bad_CertificateChainIncomplete`, naming the CA | Yes |
+| The chain is complete and validly signed, but no certificate in it is trusted | `Bad_CertificateUntrusted` | Yes |
+| Any other failure to build a trusted path, such as an invalid signature or an expired CA | `Bad_SecurityChecksFailed` | Yes |
 | URI mismatch with `APPLICATION_URI` enabled | `Bad_CertificateUriInvalid` | No |
 | Hostname mismatch with `HOSTNAME` enabled | `Bad_CertificateHostNameInvalid` | No |
+
+For a missing CA, add it to the client's trust or issuer list, following your provisioning policy, or configure the server to send its full chain.
 
 Treat the quarantine as diagnostic evidence, never as automatic approval. Before you change trust, check the failure status, certificate validity, hostnames, application URI, key usage, chain, and policy compatibility. Never replace validation with an insecure validator to make a production connection failure go away.
 
