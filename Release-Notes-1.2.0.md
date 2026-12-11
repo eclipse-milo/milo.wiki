@@ -531,33 +531,42 @@ validators or the public JDK PKIX APIs.
 `DefaultServerCertificateValidator` now masks `Bad_CertificateRevocationUnknown` and
 `Bad_CertificateIssuerRevocationUnknown` as `Bad_SecurityChecksFailed`. Untrusted and revoked
 certificates were already masked. The server validator reports every path-building failure as
-`Bad_SecurityChecksFailed`, as in 1.1.x, and omits the path builder's exception. The client
+`Bad_SecurityChecksFailed`, as in 1.1.x, and omits the path builder's exception. The one
+path-building failure it reports differently is a trusted chain whose end-entity certificate is
+outside its validity period, which it reports as `Bad_CertificateTimeInvalid`. The client
 validator now reports some of these failures with their own statuses. See
 [Client certificate validation statuses](#client-certificate-validation-statuses). Update code
 that matches the newly masked revocation statuses.
 
 ### Client certificate validation statuses
 
-`DefaultClientCertificateValidator` now reports two failures to build a trusted path with the
-statuses OPC 10000-4 §6.1.3 assigns them. 1.1.x reported both as `Bad_SecurityChecksFailed`.
+`DefaultClientCertificateValidator` now reports three failures to build a trusted path with the
+statuses OPC 10000-4 §6.1.3 assigns them. 1.1.x reported all three as `Bad_SecurityChecksFailed`.
 
 | The server's certificate chain | 1.1.x | 1.2.0 |
 | --- | --- | --- |
 | Is complete and validly signed, its root is in neither the trust list nor the issuer list, and no certificate in it is trusted | `Bad_SecurityChecksFailed` | `Bad_CertificateUntrusted` |
 | Needs a CA certificate that is in neither the chain nor the trust or issuer list | `Bad_SecurityChecksFailed` | `Bad_CertificateChainIncomplete` |
+| Has an expired or not-yet-valid end-entity certificate, and the path the validator builds at a time inside that certificate's validity period contains a trusted certificate | `Bad_SecurityChecksFailed` | `Bad_CertificateTimeInvalid` |
 
 Other path-building failures, such as an invalid signature or an expired CA certificate, still
 report `Bad_SecurityChecksFailed`. In every case the validator quarantines the chain;
-`Bad_CertificateChainIncomplete` and `Bad_SecurityChecksFailed` keep the path builder's exception
-as their cause. If your application matches `Bad_SecurityChecksFailed` to recognize a rejected
-server certificate, for example on a `connect()` failure or from `UsernameProvider`, match these
-two statuses as well. For `Bad_CertificateChainIncomplete`, the exception message names the
-missing CA. Add it to the client's trust or issuer list, or configure the server to send its full
-chain.
+`Bad_CertificateChainIncomplete`, `Bad_CertificateTimeInvalid`, and `Bad_SecurityChecksFailed`
+keep the path builder's exception as their cause. If your application matches
+`Bad_SecurityChecksFailed` to recognize a rejected server certificate, for example on a
+`connect()` failure or from `UsernameProvider`, match these three statuses as well. For
+`Bad_CertificateChainIncomplete`, the exception message names the missing CA. Add it to the
+client's trust or issuer list, or configure the server to send its full chain.
 
-`DefaultServerCertificateValidator` is unchanged and reports both to clients as
-`Bad_SecurityChecksFailed`, as Part 4 requires of a Server. A custom server validator that calls
-`CertificateValidationUtil.buildTrustedCertPath` and rethrows its status should do the same.
+`DefaultServerCertificateValidator` reports the first two to clients as
+`Bad_SecurityChecksFailed`, as Part 4 requires of a Server until trust is established. It reports
+the third as `Bad_CertificateTimeInvalid`, because that status is reported only for a trusted
+path. A custom server validator that calls `CertificateValidationUtil.buildTrustedCertPath` and
+rethrows its status should do the same.
+
+An expired CA-issued certificate is rejected whether or not `ValidationCheck.VALIDITY` is set.
+That check still applies only to a trusted self-signed certificate or the root CA of a trusted
+path.
 
 ### Endpoints and user token policies
 
