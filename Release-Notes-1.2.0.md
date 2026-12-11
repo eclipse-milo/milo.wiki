@@ -301,6 +301,7 @@ retry policy instead.
 | [Client certificate identity](#client-certificate-identity) | Clients that configure an application certificate or leave their application URI unset |
 | [Server certificate groups](#server-certificate-groups) | Servers, custom certificate group or manager implementations, and custom or subclassed certificate validators |
 | [Custom trust list managers](#custom-trust-list-managers) | Custom `TrustListManager` implementations, subclasses of the built-in managers, and file-store users with hidden trust material |
+| [Issuer certificates](#issuer-certificates) | Deployments that issue certificates from a certificate without BasicConstraints cA |
 | [Certificate revocation checking](#certificate-revocation-checking) | Applications validating CA-issued peers, including default validators with CRLs; users of `--add-opens` or revocation flags |
 | [Client certificate validation statuses](#client-certificate-validation-statuses) | Clients that match the status of a rejected server certificate; custom server validators that call `CertificateValidationUtil.buildTrustedCertPath` |
 | [Endpoints and user token policies](#endpoints-and-user-token-policies) | Servers with endpoint aliases or ECC username policies; custom username choosers and X.509 identities |
@@ -475,6 +476,19 @@ File-based trust and quarantine stores now skip dot-prefixed files and subdirect
 loading certificates or CRLs. Keep active trust material in regular, non-hidden files. Files with
 other names continue to be decoded regardless of extension. As in 1.1.x, decode failures are
 logged and skipped.
+
+### Issuer certificates
+
+A certificate in the trust or issuer list can now issue other certificates only when its
+BasicConstraints extension asserts cA. 1.1.8 also accepted a certificate whose KeyUsage had
+`keyCertSign` without cA. OPC UA self-signed application certificates have that shape, including
+the ones `SelfSignedCertificateBuilder` creates, so a trusted application certificate no longer
+anchors certificates signed with its key. Those certificates now fail validation with
+`Bad_SecurityChecksFailed`.
+
+A trusted self-signed application certificate still validates as its own certificate. If you sign
+certificates with an application certificate, for example in test fixtures, issue them from a CA
+certificate with cA set instead and put that certificate in the trust or issuer list.
 
 ### Certificate revocation checking
 
