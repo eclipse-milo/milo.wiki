@@ -318,7 +318,7 @@ retry policy instead.
 | [Transport extensions](#transport-extensions) | Custom transports, direct stack users, server transport configuration |
 | [Serialization](#serialization) | JSON and XML users; code that encodes, decodes, or persists Matrix values; custom codecs and data-type managers |
 | [Diagnostics nodes](#diagnostics-nodes) | Clients browsing per-Session diagnostics with default EnabledFlag, caching diagnostic NodeIds, or interpreting disabled status |
-| [Sampling and read access](#sampling-and-read-access) | Servers using `SubscriptionModel`, custom samplers or controllers; imports of the old access classes, `getAccessController` overrides, and `checkReadAccess` or `checkWriteAccess` callers; Variables without CurrentRead or CurrentWrite; clients matching access statuses or CreateMonitoredItems failures |
+| [Sampling and read access](#sampling-and-read-access) | Servers using `SubscriptionModel`, custom samplers or controllers; imports of the old access classes, `getAccessController` overrides, and `checkReadAccess` or `checkWriteAccess` callers; Variables without CurrentRead or CurrentWrite; clients matching access statuses or CreateMonitoredItems failures; clients that browse from Nodes they may not browse |
 | [Deprecations](#deprecations) | Users of deprecated APIs |
 
 ### Client certificate identity
@@ -1287,6 +1287,13 @@ further down its chain, answers. A filter added with `addFirst` still decides wh
 of those attributes, but not what the default controller allows. To grant a Role more, change the
 Node's RolePermissions or install your own `AccessController`. Cached-policy users invalidate read
 access after changing RolePermissions, as for the other access attributes.
+
+Browse and TranslateBrowsePathsToNodeIds that start at a Node the Session may not browse now fail
+with the status of the denial, as Read does: `Bad_UserAccessDenied` for a missing Browse
+Permission, or `Bad_SecurityModeInsufficient` for AccessRestrictions that apply to Browse. Browse
+used to answer Good with no References, and TranslateBrowsePathsToNodeIds `Bad_NodeIdUnknown`. A
+client that browses from such a Node handles the error. References to the Node from a parent the
+Session may browse are still left out.
 
 ### Deprecations
 
