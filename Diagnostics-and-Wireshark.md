@@ -25,7 +25,7 @@ Milo logs through SLF4J, so the application's logging implementation and configu
 | `org.eclipse.milo.opcua.stack.transport` | Transport handler traffic, handshake processing, and transport errors. |
 | `org.eclipse.milo.opcua.stack.core.security` | Certificate validation causes, including errors masked on the wire. |
 | `org.eclipse.milo.opcua.stack.core.util.validation.CertificateValidationUtil` | Certificate path construction and suppressed-check warnings. |
-| `org.eclipse.milo.opcua.stack.core.channel.WiresharkKeyLogWriter` | Key-file I/O failures. |
+| `org.eclipse.milo.opcua.stack.core.channel.WiresharkKeyLogWriter` | Key-file I/O failures and keysets dropped while its queue is full. |
 
 High-volume transport logging can change timing and contain application data, so collect the smallest useful interval. Before sharing, redact user identities, credentials, payloads, and private environment details. Never paste key-log contents into an issue or an ordinary application log.
 
@@ -100,7 +100,7 @@ The tutorial server has no secured endpoint, so this step needs a server with a 
 - the application key pair and certificate chain
 - a configured server certificate validator, as in [Client security](Client-Security)
 
-The writer does not set file permissions. On POSIX systems, create an owner-only directory or pre-create an owner-only file. Otherwise the process umask controls the file mode, which may allow other users to read it. `Path`, `TimeUnit`, `Function`, the collection types, and the Java security types come from the JDK. The linked sample source has all Milo imports.
+On file systems with POSIX permissions, the writer creates a new key file readable and writable only by its owner (`rw-------`). An existing file keeps its permissions, so pre-create one only as owner-only. On Windows, a new file gets the default access controls of its parent directory, so use a private directory there. `Path`, `TimeUnit`, `Function`, the collection types, and the Java security types come from the JDK. The linked sample source has all Milo imports.
 
 <!-- snippet: snippets/FeatureSnippets.java#key-log -->
 ```java
@@ -153,7 +153,9 @@ The writer appends to an existing file and flushes each keyset. Prefer one fresh
 
 A client writer records both directions for its channel. A server writer records both directions for every secured client channel while configured, which can expose traffic beyond the connection under investigation. The writer never writes an application private key, but the exported symmetric keys can reveal captured payloads and credentials.
 
-Listener callbacks run synchronously during channel processing. A slow listener delays the handshake and other channels on the same Netty event-loop thread. A listener that throws fails the channel open or renewal and closes the connection. Custom listeners must therefore be thread-safe, return promptly, contain their own errors, and avoid unbounded I/O. The built-in writer logs I/O failures instead of throwing, so a successful Session alone does not prove the file was written.
+Listener callbacks run synchronously during channel processing, on the channel's Netty event-loop thread. A slow listener delays the handshake and other channels on the same thread. A listener that throws fails the channel open or renewal and closes the connection. Custom listeners must therefore be thread-safe, return promptly, contain their own errors, and avoid unbounded I/O.
+
+The built-in writer does no file I/O or logging in the callback. It queues each keyset for its own writer thread, which writes them in order. If 1024 keysets are waiting, the writer drops new ones, and captures of those channels cannot be decrypted. Its writer thread logs a warning that names the first dropped keyset, and logs how many it dropped once it catches up. A keyset reaches the file shortly after the callback returns, so read the file only after `close()`, which waits until queued keysets are written. The writer logs I/O failures instead of throwing, so a successful Session alone does not prove the file was written.
 
 ### Capture and inspect
 
@@ -187,7 +189,7 @@ Before you report a Milo service failure, make sure the problem is not a decoder
 
 ## Handle capture resources
 
-Restrict the capture, key log, and decoded output to the people performing the diagnosis. The verbose output can include Session authentication tokens, user identities, and application data. `WiresharkKeyLogWriter` sets no access-control or retention policy, so create the owner-only location described above before writing.
+Restrict the capture, key log, and decoded output to the people performing the diagnosis. The verbose output can include Session authentication tokens, user identities, and application data. `WiresharkKeyLogWriter` makes a new key file owner-only on POSIX file systems. It sets no retention policy, and it does not change an existing file or Windows access controls, so use the private location described above.
 
 Do not commit keys, captures, or decoded output to source control, copy them into support logs, or upload them as ordinary issue attachments. Remove them when the investigation's retention requirement is met.
 
