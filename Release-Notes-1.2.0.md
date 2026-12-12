@@ -869,9 +869,9 @@ token (`channel.endpoint()`) and the configuration of the SecureChannel that car
 (`channel.securityConfiguration()`). The default implementation calls the four-argument method,
 so a validator that implements only that method keeps working. A validator that restricts users
 by endpoint, or checks credentials bound to the channel, overrides the five-argument method and
-passes all five arguments on when it delegates. In a subclass of `AbstractIdentityValidator` or
-`CompositeValidator`, put activation checks in the five-argument method: the server doesn't call
-the four-argument one.
+passes all five arguments on when it delegates. In `AbstractIdentityValidator` and
+`CompositeValidator` the four-argument method is final, because the server doesn't call it, so a
+subclass that overrides it no longer compiles. Move those checks to the five-argument method.
 
 The protected `validate*Token` hooks on `AbstractIdentityValidator` take the `IdentityTokenChannel`
 as a new last parameter. Add it to an override, pass it on to `super`, and recompile. The
