@@ -671,6 +671,13 @@ sources with HasEventSource. Organizes and HasComponent alone do not establish e
 `onEventItemsCreated`, `onEventItemsModified`, and `onEventItemsDeleted` are notifications, so
 omitting old manual registration no longer suppresses delivery.
 
+`MonitoredEventItem` now extends `BaseMonitoredItem<MonitoredEventItem.QueuedEvent>`. Each queued
+Event keeps the Nodes its ReceiveEvents check was made on, so the check can be repeated when the
+item's Session changes. A subclass that overrides `enqueue(Variant[])` or
+`wrapQueueValue(Variant[])` changes the parameter to `QueuedEvent`, reads the selected fields with
+`fields()`, and passes the original entry to `super.enqueue(...)`. Recompile such subclasses: old
+binaries fail with a linkage error or a cast to `Variant[]`.
+
 Invalid select clauses now produce null fields, while valid selections can still be delivered.
 In 1.1.x a failed select-clause validation suppressed the entire notification.
 
@@ -851,6 +858,24 @@ Cancelling or manually completing the public startup future does not stop startu
 release resources early. Request shutdown through `shutdown()` and await its completion.
 
 ### Custom identity validators
+
+During reactivation on another SecureChannel, `session.getEndpoint()` and
+`session.getSecurityConfiguration()` describe the committed channel until activation succeeds, as
+in 1.1.8. The 1.2.0 release candidates showed the proposed channel during validation.
+
+The server now calls `validateIdentityToken(session, token, policy, signature, channel)` on every
+activation. Its last argument, an `IdentityTokenChannel`, holds the endpoint that received the
+token (`channel.endpoint()`) and the configuration of the SecureChannel that carried it
+(`channel.securityConfiguration()`). The default implementation calls the four-argument method,
+so a validator that implements only that method keeps working. A validator that restricts users
+by endpoint, or checks credentials bound to the channel, overrides the five-argument method and
+passes all five arguments on when it delegates. In a subclass of `AbstractIdentityValidator` or
+`CompositeValidator`, put activation checks in the five-argument method: the server doesn't call
+the four-argument one.
+
+The protected `validate*Token` hooks on `AbstractIdentityValidator` take the `IdentityTokenChannel`
+as a new last parameter. Add it to an override, pass it on to `super`, and recompile. The
+`authenticate*` hooks are unchanged.
 
 ActivateSession verification now uses the server certificate captured by the Session's
 CreateSession, allowing reactivation after rotation. Custom validators reading the current
@@ -1283,9 +1308,11 @@ either on its Nodes should review them before upgrading:
   `Bad_UserAccessDenied`, so the client's `AddressSpace.getNode()` and its typed variants fail for
   that Node; read its Value by NodeId instead. A data MonitoredItem without the Permission its
   attribute needs reports `Bad_UserAccessDenied` as its value status. An event MonitoredItem on a
-  notifier the Session can't browse fails with `Bad_UserAccessDenied` at creation. The
-  ReceiveEvents Permission is not checked yet
-  ([#2393](https://github.com/eclipse-milo/milo/issues/2393)).
+  notifier the Session can't browse fails with `Bad_UserAccessDenied` at creation. An Event
+  reaches an event MonitoredItem only if the Session's Roles have ReceiveEvents on both the
+  Event's EventType Node and its SourceNode, so grant ReceiveEvents on those Nodes wherever a Role
+  must keep receiving Events. A Node restricts Events only when it has RolePermissions or
+  UserRolePermissions, or a `FallbackUserRolePermissionsFilter` supplies permissions for it.
 - Without a `RoleMapper`, reading RolePermissions needs ReadRolePermissions, and writing
   RolePermissions or Historizing needs WriteRolePermissions or WriteHistorizing, granted to the
   Anonymous Role. Grant them to `WellKnownRole_Anonymous` where clients must keep reading or
