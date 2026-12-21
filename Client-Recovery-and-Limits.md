@@ -1,6 +1,6 @@
 <a id="client-recovery-and-limits"></a>
 
-> Milo **1.2.0-RC1**, Java 17. Source baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
+> Milo **1.2.0**, Java 17. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0).
 
 A client that runs for weeks sees the network drop, the server restart or rotate its certificate, and requests that are too large for a production server. This page shows what Milo handles on its own in each case and what your application decides. It builds on the secured client from [Security](Client-Security), set up as in [Connecting](Client-Connecting) with subscriptions from [Subscriptions](Client-Subscriptions).
 
@@ -195,12 +195,12 @@ At shutdown, stop the things that can restart work before you release what they 
 
 ## Examples and reference
 
-- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
-- [Client recovery and operation-limit contract](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/package-info.java)
-- [EndpointResolver](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/EndpointResolver.java)
-- [OperationLimits override semantics](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OperationLimits.java)
-- [Configuration builder](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClientConfigBuilder.java)
+- [Client recovery and operation-limit contract](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/package-info.java)
+- [EndpointResolver](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/EndpointResolver.java)
+- [OperationLimits override semantics](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OperationLimits.java)
+- [Configuration builder](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClientConfigBuilder.java)
 
 <a id="related-pages"></a>
 

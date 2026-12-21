@@ -1,6 +1,6 @@
 <a id="getting-started"></a>
 
-> Applies to Milo **1.2.0-RC1**. Source baseline [69cb25087](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2), 2026-10-12.
+> Applies to Milo **1.2.0**. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0), 2026-12-12.
 
 This page sets up the Maven project that the two tutorials share and shows how to compile and launch programs from it. Once the project builds, the tutorials only ask you to save a Java file and run it.
 
@@ -106,7 +106,7 @@ The shell launch commands use the POSIX classpath separator `:`. On Windows, use
 
 ## Larger examples
 
-The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/README.md) contains the complete tutorial programs. For larger programs, [Examples](Examples) describes the source examples, their learning paths, and the network precautions their shared ExampleServer needs, because it binds all interfaces and exposes an unsecured anonymous endpoint.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/README.md) contains the complete tutorial programs. For larger programs, [Examples](Examples) describes the source examples, their learning paths, and the network precautions their shared ExampleServer needs, because it binds all interfaces and exposes an unsecured anonymous endpoint.
 
 ## Next steps
 

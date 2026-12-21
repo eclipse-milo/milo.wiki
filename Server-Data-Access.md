@@ -1,6 +1,6 @@
 <a id="server-data-access"></a>
 
-> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
+> Milo **1.2.0**, Java 17. API baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0).
 
 The Setpoint built on [Address space](Server-Address-Space) accepts any Double, so a client can write `150.0` even though AdjustSetpoint stops at `100.0`. This page adds the missing range check, then explains how a Variable presents values, quality, and timestamps, and what clients see when a write fails.
 
@@ -115,14 +115,14 @@ Filters run on server worker threads, so keep them fast and thread-safe. Own dri
 
 ## Examples and reference
 
-- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
-- [Managed read and write implementation](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ManagedAddressSpace.java)
-- [Write validation](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AttributeWriter.java)
-- [Attribute filter contract](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/filters/AttributeFilter.java)
-- [Typed and array Variables in ExampleNamespace](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java)
-- [Logging filter example](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AttributeLoggingFilter.java)
-- [Device integration](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)
+- [Managed read and write implementation](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ManagedAddressSpace.java)
+- [Write validation](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AttributeWriter.java)
+- [Attribute filter contract](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/filters/AttributeFilter.java)
+- [Typed and array Variables in ExampleNamespace](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java)
+- [Logging filter example](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AttributeLoggingFilter.java)
+- [Device integration](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)
 
 <a id="related-pages"></a>
 

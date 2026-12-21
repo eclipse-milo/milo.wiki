@@ -1,6 +1,6 @@
 <a id="your-first-server"></a>
 
-> Applies to Milo **1.2.0-RC1**. Source baseline [69cb25087](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2), 2026-10-12.
+> Applies to Milo **1.2.0**. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0), 2026-12-12.
 
 In this tutorial you turn the thermostat from [OPC UA concepts](OPC-UA-Concepts) into a running OPC UA server. It has a Temperature reading, a Setpoint that clients can change, and an AdjustSetpoint Method that moves the setpoint by a given amount. The client pages use this server as their running example, and the server pages explain how its parts work and then extend it. The program builds in the project from [Getting started](Getting-Started), which already has both SDK dependencies.
 
@@ -353,12 +353,12 @@ The ten-second waits in `main()` do not bound every delay. Startup and shutdown 
 
 [Server configuration](Server-Configuration) explains endpoint and identity settings. [Address space](Server-Address-Space) explains namespace registration and references, and [Methods](Server-Methods) covers handlers in more depth. [Data access](Server-Data-Access) replaces constant values with application or device data.
 
-- [ExampleServer](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleServer.java) and [ExampleNamespace](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java)
-- [OpcUaServer](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java) and [ManagedNamespaceWithLifecycle](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ManagedNamespaceWithLifecycle.java)
-- [EndpointConfig](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/EndpointConfig.java) and [UaVariableNode](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/UaVariableNode.java)
-- [UaObjectNode](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/UaObjectNode.java), [UaMethodNode](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/UaMethodNode.java), and [AbstractMethodInvocationHandler](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/methods/AbstractMethodInvocationHandler.java)
+- [ExampleServer](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleServer.java) and [ExampleNamespace](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java)
+- [OpcUaServer](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java) and [ManagedNamespaceWithLifecycle](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/ManagedNamespaceWithLifecycle.java)
+- [EndpointConfig](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/EndpointConfig.java) and [UaVariableNode](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/UaVariableNode.java)
+- [UaObjectNode](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/UaObjectNode.java), [UaMethodNode](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/UaMethodNode.java), and [AbstractMethodInvocationHandler](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/methods/AbstractMethodInvocationHandler.java)
 
-The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/README.md) contains the complete program.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/README.md) contains the complete program.
 
 <a id="related-pages"></a>
 

@@ -1,4 +1,4 @@
-> Applies to Milo **1.2.0-RC1**. Source baseline [69cb25087](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2), 2026-10-12.
+> Applies to Milo **1.2.0**. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0), 2026-12-12.
 
 Eclipse Milo is an open-source implementation of OPC UA (IEC 62541) for Java. It includes
 an OPC UA stack and client and server SDKs. Milo targets OPC UA 1.05 and runs on Java 17 or later.

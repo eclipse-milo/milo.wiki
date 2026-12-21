@@ -1,6 +1,6 @@
 <a id="configuration-reference"></a>
 
-> Applies to Milo **1.2.0-RC1**. Source baseline [69cb25087](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2), 2026-10-12.
+> Applies to Milo **1.2.0**. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0), 2026-12-12.
 
 This page lists the client and server settings that applications most often change and that commonly interact, with their defaults at this baseline. The linked API source is the complete reference. Configure everything on the builders before you create the runtime objects. Use one Milo version throughout the application, and settle endpoint, identity, and resource ownership first.
 
@@ -125,16 +125,16 @@ Shut down clients, servers, namespace work, and application-owned resources in t
 
 [Your first server](First-Server) shows a complete local endpoint configuration, and the security guides add certificates and trust. When a configuration fails, record the selected endpoint, resolved application identity, requested and revised limits, and operation status before changing anything.
 
-- [Client builder and defaults](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClientConfigBuilder.java)
-- [Client configuration contracts](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClientConfig.java)
-- [Server configuration](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServerConfig.java)
-- [Encoding limits](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/EncodingLimits.java)
-- [Endpoint defaults and URL construction](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/EndpointConfig.java)
-- [Server builder defaults](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServerConfigBuilder.java)
-- [Server limit defaults](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServerConfigLimits.java)
-- [Sampling defaults](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/sampling/SamplingManagerConfig.java)
-- [Client transport resources](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/tcp/OpcTcpClientTransportConfigBuilder.java)
-- [Server transport settings](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/server/tcp/OpcTcpServerTransportConfigBuilder.java)
+- [Client builder and defaults](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClientConfigBuilder.java)
+- [Client configuration contracts](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClientConfig.java)
+- [Server configuration](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServerConfig.java)
+- [Encoding limits](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/channel/EncodingLimits.java)
+- [Endpoint defaults and URL construction](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/EndpointConfig.java)
+- [Server builder defaults](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServerConfigBuilder.java)
+- [Server limit defaults](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServerConfigLimits.java)
+- [Sampling defaults](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/sampling/SamplingManagerConfig.java)
+- [Client transport resources](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/tcp/OpcTcpClientTransportConfigBuilder.java)
+- [Server transport settings](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/server/tcp/OpcTcpServerTransportConfigBuilder.java)
 
 <a id="related-pages"></a>
 

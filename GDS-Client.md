@@ -1,6 +1,6 @@
 <a id="gds-client"></a>
 
-> Milo **1.2.0-RC1**, Java 17. Source baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
+> Milo **1.2.0**, Java 17. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0).
 
 A Global Discovery Server (GDS) manages certificates and trust for a site. Your application registers with it, requests certificates from it, and retrieves trust lists from it, so installations do not each manage their certificates by hand. Milo provides typed GDS client operations, and your application drives this Pull workflow. It decides when to enroll, keeps what it needs to resume, and installs what it receives. Read [Client security](Client-Security) first, because the certificate groups and trust list managers described there are what this workflow fills in.
 
@@ -220,17 +220,17 @@ When applying a trust list, a malformed certificate fails with `Bad_CertificateI
 
 ## Examples and reference
 
-[GdsPullExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) targets an external GDS selected by `gds.endpoint`, `gds.username`, and `gds.password`. Their defaults are `opc.tcp://localhost:58810/GlobalDiscoveryServer`, `appadmin`, and `demo`. The example requires enrollment rights and mutual certificate trust. It requests a certificate for a throwaway key pair, polling at most 30 times, two seconds apart. It verifies and prints the issued certificate without installing it, then applies the pulled trust list to its file-based group.
+[GdsPullExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) targets an external GDS selected by `gds.endpoint`, `gds.username`, and `gds.password`. Their defaults are `opc.tcp://localhost:58810/GlobalDiscoveryServer`, `appadmin`, and `demo`. The example requires enrollment rights and mutual certificate trust. It requests a certificate for a throwaway key pair, polling at most 30 times, two seconds apart. It verifies and prints the issued certificate without installing it, then applies the pulled trust list to its file-based group.
 
-- [GDS contributor guide and model regeneration](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/docs/features/gds-client.md)
+- [GDS contributor guide and model regeneration](https://github.com/eclipse-milo/milo/blob/v1.2.0/docs/features/gds-client.md)
 
-- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
+- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
 
-- [GdsClient operations and output validation](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/GdsClient.java)
-- [TrustListReader](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/TrustListReader.java)
-- [TrustListApplier](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/TrustListApplier.java)
-- [Pull workflow example](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java)
-- [FakeGdsNamespace test implementation](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client-gds-testing/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/testing/FakeGdsNamespace.java)
+- [GdsClient operations and output validation](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/GdsClient.java)
+- [TrustListReader](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/TrustListReader.java)
+- [TrustListApplier](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client-gds/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/TrustListApplier.java)
+- [Pull workflow example](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java)
+- [FakeGdsNamespace test implementation](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client-gds-testing/src/main/java/org/eclipse/milo/opcua/sdk/client/gds/testing/FakeGdsNamespace.java)
 
 <a id="related-pages"></a>
 

@@ -1,6 +1,6 @@
 <a id="server-events"></a>
 
-> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
+> Milo **1.2.0**, Java 17. API baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0).
 
 Some things a client needs to hear about once, when they happen, rather than read as a current value. OPC UA reports those as events. This page extends the thermostat so it fires a "setpoint changed" event each time Setpoint changes, whether a client writes the value or calls AdjustSetpoint from [Methods](Server-Methods).
 
@@ -122,7 +122,7 @@ Create an event item on Thermostat, or on the Server Object, that selects EventI
 
 ### Group sources under an area
 
-`registerEventNotifier(...)` connects a notifier to the Server Object, and you wire the hierarchy below it. For a server with several thermostats in one area, register the area Object as the notifier and add a `HasEventSource` or `HasNotifier` reference from the area to each thermostat. A client monitoring the area then receives events from every thermostat in it. Organizes and HasComponent references do not establish event scope. `UaNode.addReference` and `NodeManager.addReferences` add the inverse reference for you, but `NodeManager.addReference` adds only the one you pass. The [notifier subtree setup](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java#L112-L131) in the alarm example does this for a Boiler area and its Motor.
+`registerEventNotifier(...)` connects a notifier to the Server Object, and you wire the hierarchy below it. For a server with several thermostats in one area, register the area Object as the notifier and add a `HasEventSource` or `HasNotifier` reference from the area to each thermostat. A client monitoring the area then receives events from every thermostat in it. Organizes and HasComponent references do not establish event scope. `UaNode.addReference` and `NodeManager.addReferences` add the inverse reference for you, but `NodeManager.addReference` adds only the one you pass. The [notifier subtree setup](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java#L112-L131) in the alarm example does this for a Boiler area and its Motor.
 
 ### Custom event types
 
@@ -164,14 +164,14 @@ The linked `GenerateEventMethod` is an older example. Do not copy these choices 
 
 ## Examples and reference
 
-- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
-- [Event instantiation API](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/instantiation/EventInstantiator.java)
-- [Notifier routing contract](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
-- [Periodic Server-sourced events](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java)
-- [Notifier subtree setup](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java#L112-L131)
-- [Method-generated event example (limitations above)](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/methods/GenerateEventMethod.java)
-- [Event instantiation contributor notes](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/docs/features/node-instantiation-migration.md#events)
+- [Event instantiation API](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/nodes/instantiation/EventInstantiator.java)
+- [Notifier routing contract](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
+- [Periodic Server-sourced events](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java)
+- [Notifier subtree setup](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java#L112-L131)
+- [Method-generated event example (limitations above)](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/methods/GenerateEventMethod.java)
+- [Event instantiation contributor notes](https://github.com/eclipse-milo/milo/blob/v1.2.0/docs/features/node-instantiation-migration.md#events)
 - [EventFactory migration](Release-Notes-1.2.0#legacy-node-factories)
 
 <a id="related-pages"></a>

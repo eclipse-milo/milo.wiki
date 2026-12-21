@@ -1,6 +1,6 @@
 <a id="troubleshooting"></a>
 
-> Applies to Milo **1.2.0-RC1**. Source baseline [69cb25087](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2), 2026-10-12.
+> Applies to Milo **1.2.0**. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0), 2026-12-12.
 
 Use this page when a [deployment](Deployment) check fails, or a running application reports an error, and you can name the symptom, such as a status code, an exception, a connection that never opens, or a subscription that stays quiet. The table below maps each symptom to what to check and what to do next.
 
@@ -90,10 +90,10 @@ Ask usage questions in [GitHub Discussions](https://github.com/eclipse-milo/milo
 
 ## Examples and reference
 
-- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
+- [Sample source: FeatureSnippets](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/FeatureSnippets.java)
 
-- [UaException status extraction](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/UaException.java)
-- [StatusCodes lookup](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/StatusCodes.java)
+- [UaException status extraction](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/UaException.java)
+- [StatusCodes lookup](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/StatusCodes.java)
 
 ## Next steps
 

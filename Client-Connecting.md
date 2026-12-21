@@ -1,6 +1,6 @@
 <a id="connecting"></a>
 
-> Milo **1.2.0-RC1**, Java 17. Source baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
+> Milo **1.2.0**, Java 17. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0).
 
 [Your first client](First-Client) connected, read one value, and disconnected. A real application connects once at startup, keeps the client while it works, and disconnects when it stops. This page builds that connection for the tutorial server. It covers endpoint selection, user identity, a failed first attempt, and shutdown.
 
@@ -140,13 +140,13 @@ If you supplied executors, listeners, or certificate stores, you keep ownership.
 
 ## Examples and reference
 
-- [ClientExampleRunner](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ClientExampleRunner.java): Launch the local ExampleServer, construct the client, and own example shutdown.
+- [ClientExampleRunner](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ClientExampleRunner.java): Launch the local ExampleServer, construct the client, and own example shutdown.
 
-- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
+- [Sample source: ClientSnippets](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ClientSnippets.java)
 
-- [OpcUaClient lifecycle and factory methods](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
-- [Configuration builder](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClientConfigBuilder.java)
-- [Endpoint URL helpers](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/util/EndpointUtil.java)
+- [OpcUaClient lifecycle and factory methods](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
+- [Configuration builder](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClientConfigBuilder.java)
+- [Endpoint URL helpers](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/util/EndpointUtil.java)
 
 <a id="related-pages"></a>
 

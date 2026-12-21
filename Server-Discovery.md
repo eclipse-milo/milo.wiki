@@ -1,6 +1,6 @@
 <a id="server-discovery"></a>
 
-> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
+> Milo **1.2.0**, Java 17. API baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0).
 
 The thermostat now has a secured endpoint from [Server security](Server-Security) and an access policy from [Access control](Server-Access-Control). Before a client can open a Session there, it has to learn which endpoints the server offers and how each one is secured. This page covers what a Milo server advertises through the discovery services, how to check that list from a client, and what your application must do itself to register with a Local Discovery Server (LDS).
 
@@ -65,13 +65,13 @@ A local GetEndpoints check covers Milo discovery and address advertisement. It d
 
 ## Examples and reference
 
-- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
+- [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)
 
-- [Discovery client and registration sender](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/DiscoveryClient.java)
-- [Default discovery behavior](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/servicesets/impl/DefaultDiscoveryServiceSet.java)
-- [OpcUaServer API and service-set construction](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
-- [Server endpoint setup](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleServer.java)
-- [RegisteredServer fields](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/structured/RegisteredServer.java)
+- [Discovery client and registration sender](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/DiscoveryClient.java)
+- [Default discovery behavior](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/servicesets/impl/DefaultDiscoveryServiceSet.java)
+- [OpcUaServer API and service-set construction](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
+- [Server endpoint setup](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleServer.java)
+- [RegisteredServer fields](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/structured/RegisteredServer.java)
 
 <a id="related-pages"></a>
 

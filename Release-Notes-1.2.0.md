@@ -690,7 +690,7 @@ ConditionRefresh markers and retained replay now target the requested Subscripti
 markers went to all registered items, including other Sessions. A target with no event items
 returns `Bad_NothingToDo`, and an overlapping refresh returns `Bad_RefreshInProgress`. See
 [Events](Server-Events), [Alarms and Conditions](Server-Alarms-and-Conditions), and the
-[scope tests](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/events/EventRoutingTest.java).
+[scope tests](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/events/EventRoutingTest.java).
 
 ### Alias Method nodes
 
@@ -932,7 +932,7 @@ including `ServerDiagnosticsTypeNode.writeServerDiagnosticsSummary(...)`. Use th
 property's returned `StatusCode` for explicit handling. `UaVariableNode.writeValue(...)` still
 has a different contract. It rejects Bad status but accepts Uncertain and updates its cached
 Value. The
-[generated-writer integration test](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/gds/GdsEncodingContractsTest.java)
+[generated-writer integration test](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/gds/GdsEncodingContractsTest.java)
 shows a writer that enforces status, and [Writing](Client-Writing) describes caller choices.
 
 `SecureChannelHandshakeException` is a `UaException` that preserves the underlying status.
@@ -1202,7 +1202,7 @@ retains its old decision even after application permissions change.
 
 See the [Access control example](Server-Access-Control#permission-changes-and-cache-invalidation)
 for cached denial and restoration, and the
-[read-access tests](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/subscriptions/MonitoredItemReadAccessTest.java)
+[read-access tests](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/server/subscriptions/MonitoredItemReadAccessTest.java)
 for creation followed by both denial statuses.
 
 For Value Reads, the default controller now checks AccessLevel before UserAccessLevel and returns
@@ -1238,7 +1238,7 @@ A custom sampler can override protected `reviseSamplingInterval(ReadValueId,doub
 its own supported intervals. Returning 0 requires routing the item to its own push implementation.
 Direct AddressSpaces retaining SubscriptionModel keep its unbucketed intervals. See
 [Sampling migration](Server-Sampling#migration-and-cleanup) and the
-[interval tests](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/test/java/org/eclipse/milo/opcua/sdk/server/sampling/SamplingManagerTest.java).
+[interval tests](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/test/java/org/eclipse/milo/opcua/sdk/server/sampling/SamplingManagerTest.java).
 
 `AccessController`, `DefaultAccessController`, and AccessResult moved from `servicesets.impl`
 to `access`, so update imports. `getAccessController()` and `getAccessControlManager()` are final.
@@ -1341,16 +1341,16 @@ Session may browse are still left out.
 | `Stack.ConnectionLimits.HELLO_DEADLINE_MS` | `OpcTcpServerTransportConfigBuilder.setHelloDeadline(...)` |
 | `SubscriptionModel` | ManagedAddressSpace's inherited SamplingManager, or an explicitly owned SamplingManager with an AddressSpaceSamplingGroup factory for a direct AddressSpace; see [Sampling and read access](#sampling-and-read-access) |
 
-[security-package]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/package-info.java
-[conditions-package]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/conditions/package-info.java
-[alarm-example]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java
+[security-package]: https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/package-info.java
+[conditions-package]: https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/conditions/package-info.java
+[alarm-example]: https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java
 
-[aliases-package]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/aliases/package-info.java
-[alias-example]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java
-[gds-example]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java
-[certificate-group]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/CertificateGroup.java
-[default-group]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/DefaultCertificateGroup.java
-[client-context]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/ClientApplicationContext.java
-[response-handler]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/uasc/UascResponseHandler.java
+[aliases-package]: https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/aliases/package-info.java
+[alias-example]: https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java
+[gds-example]: https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java
+[certificate-group]: https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/CertificateGroup.java
+[default-group]: https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/DefaultCertificateGroup.java
+[client-context]: https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/ClientApplicationContext.java
+[response-handler]: https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/transport/src/main/java/org/eclipse/milo/opcua/stack/transport/client/uasc/UascResponseHandler.java
 
-[diagnostics-package]: https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/objects/package-info.java
+[diagnostics-package]: https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/diagnostics/objects/package-info.java

@@ -1,6 +1,6 @@
 <a id="client-historical-access"></a>
 
-> Milo **1.2.0-RC1**, Java 17. Source baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
+> Milo **1.2.0**, Java 17. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0).
 
 The pages so far worked with current values. HistoryRead returns values a server stored in the past, which an ordinary Read or a live subscription cannot give you. Read history only from a server that implements the historical mode you request and grants your Session user access to it. The tutorial server keeps no history, so the examples target a history-enabled server, such as a historian or a vendor simulation server, and take the NodeId of a node it records. You need a connected client from [Connecting](Client-Connecting), and the `DataValue` handling from [Reading](Client-Reading) applies to every stored sample.
 
@@ -157,14 +157,14 @@ Milo's default server address-space history hooks return `Bad_HistoryOperationUn
 
 ## Examples and reference
 
-- [ProsysHistoryReadExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java): Targets an external Prosys Simulation Server. Endpoint setup and vendor interoperability remain external requirements.
+- [ProsysHistoryReadExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java): Targets an external Prosys Simulation Server. Endpoint setup and vendor interoperability remain external requirements.
 
-- [Sample source: HistorySnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/HistorySnippets.java)
+- [Sample source: HistorySnippets](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/HistorySnippets.java)
 
-- [HistoryRead APIs and request encoding](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
-- [HistoryReadDetails and concrete modes](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/structured/HistoryReadDetails.java)
-- [Server default history boundary](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/servicesets/impl/DefaultAttributeServiceSet.java)
-- [Default AddressSpace history results](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AddressSpace.java)
+- [HistoryRead APIs and request encoding](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/OpcUaClient.java)
+- [HistoryReadDetails and concrete modes](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/types/structured/HistoryReadDetails.java)
+- [Server default history boundary](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/servicesets/impl/DefaultAttributeServiceSet.java)
+- [Default AddressSpace history results](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/AddressSpace.java)
 
 <a id="related-pages"></a>
 

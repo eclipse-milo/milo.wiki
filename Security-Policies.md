@@ -1,6 +1,6 @@
 <a id="security-policies"></a>
 
-> Applies to Milo **1.2.0-RC1**. Source baseline [69cb25087](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2), 2026-10-12.
+> Applies to Milo **1.2.0**. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0), 2026-12-12.
 
 This page lists the security policies Milo supports, the application certificate each one needs, and the rules that pair user tokens with channels. Use it when you choose an endpoint's policy and mode, provision certificates, or work out why a handshake or token was rejected.
 
@@ -90,7 +90,7 @@ The server convenience constant `OpcUaServerConfig.USER_TOKEN_POLICY_USERNAME` e
 
 ### Choosing a username policy on the client
 
-By default, `UsernameProvider` chooses the first usable advertised username policy. Explicit None counts as usable, so it can be selected ahead of encrypted policies; `UsernameProvider` then logs a WARN, once per provider, when the password goes out unencrypted on a None or Sign-only channel. For policy None, channel and CreateSession checks skip certificate validation, so on a None endpoint `UsernameProvider` checks the certificate that encrypts the password itself, with the validator passed to it or else the client's own, and sends no password to a certificate that validator refuses. [Client security](Client-Security#match-endpoint-and-token-policies) shows how to keep the password encrypted with a SignAndEncrypt endpoint or a `policyChooser`. See also [UsernameProvider](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/identity/UsernameProvider.java) and [Client connecting](Client-Connecting#authenticate-the-session).
+By default, `UsernameProvider` chooses the first usable advertised username policy. Explicit None counts as usable, so it can be selected ahead of encrypted policies; `UsernameProvider` then logs a WARN, once per provider, when the password goes out unencrypted on a None or Sign-only channel. For policy None, channel and CreateSession checks skip certificate validation, so on a None endpoint `UsernameProvider` checks the certificate that encrypts the password itself, with the validator passed to it or else the client's own, and sends no password to a certificate that validator refuses. [Client security](Client-Security#match-endpoint-and-token-policies) shows how to keep the password encrypted with a SignAndEncrypt endpoint or a `policyChooser`. See also [UsernameProvider](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/main/java/org/eclipse/milo/opcua/sdk/client/identity/UsernameProvider.java) and [Client connecting](Client-Connecting#authenticate-the-session).
 
 ### Encrypted tokens on a None endpoint
 
@@ -100,7 +100,7 @@ A None endpoint that offers encrypted username tokens under an RSA token policy 
 
 Enhanced secret-protection policies require a secured channel. An enhanced certificate-token policy cannot run on a legacy secured channel, and a client with no compatible certificate-token policy fails with `Bad_IdentityTokenRejected`.
 
-Milo has no built-in client issued-token provider. A server application can override `AbstractIdentityValidator.validateIssuedIdentityToken(...)`, whose default rejects tokens with `Bad_IdentityTokenInvalid`. This path does not invoke `UserTokenSecurityPolicyRules`, despite that helper's broad Javadoc wording, so the application override owns the issued token's policy compatibility, protection, signature, and identity validation. See [the server validation entry point](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/identity/AbstractIdentityValidator.java).
+Milo has no built-in client issued-token provider. A server application can override `AbstractIdentityValidator.validateIssuedIdentityToken(...)`, whose default rejects tokens with `Bad_IdentityTokenInvalid`. This path does not invoke `UserTokenSecurityPolicyRules`, despite that helper's broad Javadoc wording, so the application override owns the issued token's policy compatibility, protection, signature, and identity validation. See [the server validation entry point](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/identity/AbstractIdentityValidator.java).
 
 ## Known limitations
 
@@ -112,15 +112,15 @@ These gaps apply at this baseline:
 
 ## Examples and reference
 
-This guide's secured examples use Basic256Sha256. For other policies and token types in code, see the project tests [EccSessionIntegrationTest](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/session/EccSessionIntegrationTest.java), [X509PolicySelectionTest](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/test/java/org/eclipse/milo/opcua/sdk/client/identity/X509PolicySelectionTest.java), and [UserTokenSecurityPolicyRulesTest](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-client/src/test/java/org/eclipse/milo/opcua/sdk/client/identity/UserTokenSecurityPolicyRulesTest.java).
+This guide's secured examples use Basic256Sha256. For other policies and token types in code, see the project tests [EccSessionIntegrationTest](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/integration-tests/src/test/java/org/eclipse/milo/opcua/sdk/client/session/EccSessionIntegrationTest.java), [X509PolicySelectionTest](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/test/java/org/eclipse/milo/opcua/sdk/client/identity/X509PolicySelectionTest.java), and [UserTokenSecurityPolicyRulesTest](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-client/src/test/java/org/eclipse/milo/opcua/sdk/client/identity/UserTokenSecurityPolicyRulesTest.java).
 
 Use the [client security](Client-Security) and [server security](Server-Security) workflows for identity and trust setup. Keep private keys, trust stores, and certificate-group resources under application ownership, and close their watchers after all users have stopped.
 
-- [Security policy and certificate contracts](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/package-info.java)
-- [Policy profiles and certificate types](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/SecurityPolicyProfiles.java)
-- [Provider resolution](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/SecurityProviderResolver.java)
-- [SecurityPolicy](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/SecurityPolicy.java)
-- [Server endpoint resolution](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
+- [Security policy and certificate contracts](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/package-info.java)
+- [Policy profiles and certificate types](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/SecurityPolicyProfiles.java)
+- [Provider resolution](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/SecurityProviderResolver.java)
+- [SecurityPolicy](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-stack/stack-core/src/main/java/org/eclipse/milo/opcua/stack/core/security/SecurityPolicy.java)
+- [Server endpoint resolution](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/OpcUaServer.java)
 
 <a id="related-pages"></a>
 

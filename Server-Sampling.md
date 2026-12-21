@@ -1,6 +1,6 @@
 <a id="server-sampling"></a>
 
-> Milo **1.2.0-RC1**, Java 17. API baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
+> Milo **1.2.0**, Java 17. API baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0).
 
 When a client subscribes to Setpoint, something on the server has to read Setpoint on a schedule and hand each change to the subscription. That work is sampling. This page explains how Milo's sampling framework does it, how to set its rates, and how to read a device in batches when values live on hardware instead of in nodes.
 
@@ -129,7 +129,7 @@ When three monitored Values share one group, one adapter call reads all three No
 
 The `DeviceSamplingGroup` source example is a larger implementation backed by an in-memory example device. A real driver must also map NodeIds and attributes to device addresses, bound its requests, and return a `CompletionStage` that completes only after delivery or failure for the turn.
 
-The inherited manager sends the group data items for every monitored attribute, not only Value. The fragment does not check the attribute, so it wrongly answers a non-Value item, such as DisplayName, with the device value for that NodeId. Where clients can monitor other attributes, partition the items inside `sample()` as [DeviceSamplingGroup does](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java#L90-L98). Deliver device results only to Value items, and read the other attributes through the address space for each Session. The source example groups those reads by Session and calls `AddressSpace.read(...)` with that Session's `ReadContext`.
+The inherited manager sends the group data items for every monitored attribute, not only Value. The fragment does not check the attribute, so it wrongly answers a non-Value item, such as DisplayName, with the device value for that NodeId. Where clients can monitor other attributes, partition the items inside `sample()` as [DeviceSamplingGroup does](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java#L90-L98). Deliver device results only to Value items, and read the other attributes through the address space for each Session. The source example groups those reads by Session and calls `AddressSpace.read(...)` with that Session's `ReadContext`.
 
 The fragment and `DeviceSamplingGroup` both ignore each Value item's IndexRange, while the default group applies the range through the full `ReadValueId`. A driver serving these requests must apply it with `NumericRange.parse(...)` and `NumericRange.readFromValueAtRange(...)` from `org.eclipse.milo.opcua.sdk.core`, and deliver the resulting status on failure. For a `Matrix`, apply the range to `matrix.nestedArrayValue()` and wrap a multidimensional result in a new `Matrix`, as `AttributeReader` does. Without this, an IndexRange such as `"0"` on a Double can wrongly return the whole value as Good instead of `Bad_IndexRangeNoData`.
 
@@ -184,12 +184,12 @@ A sampling manager's lifecycle is one-shot. Before releasing a device, stop new 
 
 ## Examples and reference
 
-- [Sample source: SamplingSnippets](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/SamplingSnippets.java)
+- [Sample source: SamplingSnippets](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/SamplingSnippets.java)
 
-- [Sampling framework source guide](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/docs/features/sampling.md)
-- [Device namespace](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)
-- [Device group](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java)
-- [Sampling lifecycle and contracts](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/sampling/package-info.java)
+- [Sampling framework source guide](https://github.com/eclipse-milo/milo/blob/v1.2.0/docs/features/sampling.md)
+- [Device namespace](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java)
+- [Device group](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java)
+- [Sampling lifecycle and contracts](https://github.com/eclipse-milo/milo/blob/v1.2.0/opc-ua-sdk/sdk-server/src/main/java/org/eclipse/milo/opcua/sdk/server/sampling/package-info.java)
 
 <a id="related-pages"></a>
 

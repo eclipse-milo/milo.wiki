@@ -1,6 +1,6 @@
 <a id="server-sdk"></a>
 
-> Milo **1.2.0-RC1**, Java 17. Source baseline [69cb25087804](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2).
+> Milo **1.2.0**, Java 17. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0).
 
 This guide shows how to build an OPC UA server with `OpcUaServer`. You describe where clients connect, register a namespace that holds your nodes, and attach the behavior that connects those nodes to application data. The thermostat from [Your first server](First-Server) is the guide's running example, so build it first if you have not. [Getting started](Getting-Started) covers the dependencies, and the [1.2.0 migration guide](Release-Notes-1.2.0) covers upgrading an existing server.
 

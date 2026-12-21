@@ -1,16 +1,16 @@
 <a id="examples"></a>
 
-> Applies to Milo **1.2.0-RC1**. Source baseline [69cb25087](https://github.com/eclipse-milo/milo/tree/69cb250878048b8b39ce7cde036f06c5617f31b2), 2026-10-12.
+> Applies to Milo **1.2.0**. Source baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0), 2026-12-12.
 
 This page indexes the runnable examples in the Milo source repository. Use [Your first server](First-Server) and [Your first client](First-Client) for the smallest complete programs. The source examples below demonstrate larger workflows and share an example server with a richer address space.
 
 ## Tutorial programs and Wiki samples
 
-The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/wiki-examples/README.md) contains the two tutorial programs and the compiled sources of the other Wiki code samples.
+The [Wiki examples module](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/README.md) contains the two tutorial programs and the compiled sources of the other Wiki code samples.
 
 ## Run the examples
 
-Use JDK 17 and import the pinned source checkout as a Maven project. Resolve its dependencies, then run the chosen class's `main` method from the `client-examples` module in an IDE. The [source instructions](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/README.md) describe the entry points, and [Contributing](Contributing) links to the build prerequisites.
+Use JDK 17 and import the pinned source checkout as a Maven project. Resolve its dependencies, then run the chosen class's `main` method from the `client-examples` module in an IDE. The [source instructions](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/README.md) describe the entry points, and [Contributing](Contributing) links to the build prerequisites.
 
 Most entries use `ClientExampleRunner`. It starts `ExampleServer` at `opc.tcp://localhost:12686/milo` and establishes mutual certificate trust between server and client. It then runs the client, disconnects, shuts down the server, and releases shared resources. Because the runner terminates the JVM, use it as a standalone process, not inside an application that hosts other Milo components.
 
@@ -26,15 +26,15 @@ Start with the first seven examples in order. GDS and Alias Names are optional e
 
 | Task | Runnable example | Guide |
 | --- | --- | --- |
-| Connect and read | [ReadExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadExample.java) | [Reading](Client-Reading) |
-| Browse | [BrowseExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/BrowseExample.java) | [Browsing](Client-Browsing) |
-| Write | [WriteExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/WriteExample.java) | [Writing](Client-Writing) |
-| Subscribe to values | [SubscriptionDataExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionDataExample.java) | [Subscriptions](Client-Subscriptions) |
-| Call a method | [MethodExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/MethodExample.java) | [Methods](Client-Methods) |
-| Receive events | [SubscriptionEventExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionEventExample.java) | [Subscriptions](Client-Subscriptions) |
-| Read and write custom types | [ReadWriteCustomDataTypeNodeExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java) | [Data types](Data-Types) |
-| GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
-| Find aliases | [AliasNamesExample](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java) | [Alias Names](Alias-Names) |
+| Connect and read | [ReadExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadExample.java) | [Reading](Client-Reading) |
+| Browse | [BrowseExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/BrowseExample.java) | [Browsing](Client-Browsing) |
+| Write | [WriteExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/WriteExample.java) | [Writing](Client-Writing) |
+| Subscribe to values | [SubscriptionDataExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionDataExample.java) | [Subscriptions](Client-Subscriptions) |
+| Call a method | [MethodExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/MethodExample.java) | [Methods](Client-Methods) |
+| Receive events | [SubscriptionEventExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/SubscriptionEventExample.java) | [Subscriptions](Client-Subscriptions) |
+| Read and write custom types | [ReadWriteCustomDataTypeNodeExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/ReadWriteCustomDataTypeNodeExample.java) | [Data types](Data-Types) |
+| GDS Pull | [GdsPullExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/GdsPullExample.java) | [GDS client](GDS-Client) |
+| Find aliases | [AliasNamesExample](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/AliasNamesExample.java) | [Alias Names](Alias-Names) |
 
 The first seven entries use the local example server and produce these results.
 
@@ -52,20 +52,20 @@ AliasNamesExample resolves `Demo.%`, reads a resolved target, and reports catego
 
 ## Server learning path
 
-[ExampleServer](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleServer.java) starts the server and its namespaces. Read the following components in order to see how application behavior fits together.
+[ExampleServer](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleServer.java) starts the server and its namespaces. Read the following components in order to see how application behavior fits together.
 
-1. [ExampleNamespace](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java): Variables, references, types, and filters.
-2. [DeviceNamespace](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java) and [DeviceSamplingGroup](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java): device data and sampling.
-3. [SqrtMethod](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/methods/SqrtMethod.java): a Method handler.
-4. [GenerateEventMethod](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/methods/GenerateEventMethod.java): generating an event, in an older style whose flaws [Events](Server-Events#cleanup-and-migration) lists.
-5. [AlarmConditionsNamespace](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java): Condition behavior.
+1. [ExampleNamespace](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/ExampleNamespace.java): Variables, references, types, and filters.
+2. [DeviceNamespace](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceNamespace.java) and [DeviceSamplingGroup](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/sampling/DeviceSamplingGroup.java): device data and sampling.
+3. [SqrtMethod](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/methods/SqrtMethod.java): a Method handler.
+4. [GenerateEventMethod](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/methods/GenerateEventMethod.java): generating an event, in an older style whose flaws [Events](Server-Events#cleanup-and-migration) lists.
+5. [AlarmConditionsNamespace](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/server-examples/src/main/java/org/eclipse/milo/examples/server/AlarmConditionsNamespace.java): Condition behavior.
 
 These are components of the example server, not separate standalone programs. The [Server SDK](Server) hub gives the guide's reading order.
 
 ## External-server examples
 
-- [Prosys history read](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java)
-- [Legacy dictionary discovery](https://github.com/eclipse-milo/milo/blob/69cb250878048b8b39ce7cde036f06c5617f31b2/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/LegacyDataTypeDictionaryExample.java)
+- [Prosys history read](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/prosys/ProsysHistoryReadExample.java)
+- [Legacy dictionary discovery](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/client-examples/src/main/java/org/eclipse/milo/examples/client/LegacyDataTypeDictionaryExample.java)
 
 These source references assume a particular external address space, so adapt them to your server instead of treating them as portable launch configurations.
 
