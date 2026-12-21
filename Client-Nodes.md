@@ -122,7 +122,6 @@ On the tutorial server, writing a String to Setpoint with `writeValue(...)` thro
 
 ## Known limitations
 
-- At this baseline, `UaNode.refreshAsync(Set)` and `refresh(Set)` read every requested attribute but update the local cache for only the first result. When you need a refreshed wrapper, refresh one attribute at a time, as the synchronize example does. Recheck this on upgrade.
 - At this baseline, 23 generated writers with multiline signatures still discard the returned status, including `ServerDiagnosticsTypeNode.writeServerDiagnosticsSummary(...)`. Use the async writer and inspect the StatusCode it returns.
 
 ## Examples and reference

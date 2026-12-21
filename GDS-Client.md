@@ -17,7 +17,7 @@ A request can stay pending until the GDS's approval process completes, so the ce
 
 ## Add the module and connect
 
-Add `org.eclipse.milo:milo-sdk-client-gds:1.2.0-RC1` using the repository and version alignment in [Getting started](Getting-Started). The module depends on the client SDK. The separate `milo-sdk-client-gds-testing` artifact adds server-backed test facilities and belongs in test scope. The core SDK's generated GDS information-model classes do not by themselves implement a production GDS or an automatic Pull engine.
+Add `org.eclipse.milo:milo-sdk-client-gds:1.2.0` using the repository and version alignment in [Getting started](Getting-Started). The module depends on the client SDK. The separate `milo-sdk-client-gds-testing` artifact adds server-backed test facilities and belongs in test scope. The core SDK's generated GDS information-model classes do not by themselves implement a production GDS or an automatic Pull engine.
 
 Connect an ordinary `OpcUaClient` to the GDS with explicit application trust and an authorized user identity. The GDS protocol requires an encrypted channel for certificate request and completion operations, and the server must enforce that requirement, so choose an encrypting endpoint as in [Client security](Client-Security).
 
@@ -198,7 +198,7 @@ It differs from a real GDS in ways that hide deployment errors. It accepts signi
 | Status | Meaning and response |
 | --- | --- |
 | `Bad_NothingToDo` | Still pending. Keep the RequestId and poll later. |
-| `Bad_RequestNotAllowed` | The GDS rejected the request. Get the reason from its administrator or server logs. `GdsClient` does not expose the GDS diagnostic text. |
+| `Bad_RequestNotAllowed` | The GDS rejected the request. Read any explanation it returned from the exception's `getDiagnostic()`, which needs a client that requests diagnostics, or ask its administrator. |
 | `Bad_NotFound` | ApplicationId is not registered. Correct the registration. |
 | `Bad_InvalidArgument` | RequestId is invalid for this application. Stop polling that ID. |
 | `Bad_UserAccessDenied` | The Session user lacks the required rights. Correct authorization. |

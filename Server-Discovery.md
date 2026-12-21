@@ -22,7 +22,7 @@ List<EndpointDescription> endpoints =
 
 The result is a list of endpoint descriptions, not an established connection. The static helper owns its temporary transport and disconnects it when the request completes or fails. Select an endpoint from the list, validate it, and establish a Session as described in [Client connecting](Client-Connecting).
 
-The list depends on the URL you ask with. Default discovery prefers advertised endpoints whose hostname matches the requested URL, and if none match, it falls back to all profile-compatible endpoints. GetEndpoints excludes URLs ending in `/discovery`, and the static helper filters by the transport profile inferred from the URL scheme. An unexpected URL can therefore be a fallback advertisement, not evidence of successful routing.
+The list depends on the URL you ask with. Default discovery prefers advertised endpoints whose hostname matches the requested URL, and if none match, it falls back to the endpoints of one default hostname for each transport profile, the hostname of the first endpoint configured for that profile. GetEndpoints excludes URLs ending in `/discovery`, and the static helper filters by the transport profile inferred from the URL scheme. An unexpected URL can therefore be a fallback advertisement, not evidence of successful routing.
 
 ## Advertise other servers in FindServers
 

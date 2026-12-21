@@ -83,7 +83,7 @@ Authentication and authorization are configured separately. A user that the iden
 | Browse, Query, and History continuation points | 250 for each kind |
 | Password length | 1,024 bytes |
 
-Two rows need care. The History continuation-point count and the four history-specific operation limits are advertised values, so the history provider must enforce consistent limits. See [Historical access](Server-Historical-Access#enforce-history-checks-at-the-service-boundary) for the default dispatch checks and provider responsibilities. The Query continuation-point value does not imply Query support, because the default Query service is unsupported. See [Capabilities and limitations](Capabilities-and-Limitations#client-and-server-capabilities).
+Two rows need care. The History continuation-point count is an advertised value, so the history provider must enforce it. See [Historical access](Server-Historical-Access#enforce-history-checks-at-the-service-boundary) for the four history operation limits, which the default dispatch checks, and the provider's responsibilities. The Query continuation-point value does not imply Query support, because the default Query service is unsupported. See [Capabilities and limitations](Capabilities-and-Limitations#client-and-server-capabilities).
 
 When the defaults do not fit, pass your own `OpcUaServerConfigLimits` implementation to `setLimits(...)`. Test both normal workload and limit rejection. Measure payload size, service latency, queues, and resource use first, instead of tuning from a target throughput number alone.
 

@@ -171,7 +171,7 @@ public HistoryReadResponse onHistoryRead(
 }
 ```
 
-The release branch repeats Session lookup and the empty-request, `MaxNodesPerRead`, and missing-timestamp checks. It validates Session-bound tokens and counts service success or failure. It does not add the history-specific operation limits or reject `Neither` at the service level. If your provider relies on those checks, add them to this override.
+The release branch repeats Session lookup and the empty-request, `MaxNodesPerRead`, and missing-timestamp checks. It validates Session-bound tokens and counts service success or failure. It does not add the history operation limits and access checks that the default dispatch applies, or reject `Neither` at the service level. If your provider relies on those checks for releases, add them to this override.
 
 The namespace's synchronized `release` checks node identity and Session ownership before removing a cursor. Unknown, cross-Session, and already released tokens return `Bad_ContinuationPointInvalid` without consuming another Session's cursor. The namespace's registry holds only this provider's tokens, so an application with several history providers needs an explicit release dispatcher for all their registries.
 
@@ -179,23 +179,21 @@ The namespace's synchronized `release` checks node identity and Session ownershi
 
 ## Limits
 
-Milo advertises the history limits from `OpcUaServerConfigLimits`, but its default dispatch checks only the general Read and Write limits. To change a value, override its method in the limits passed to `OpcUaServerConfigBuilder.setLimits(...)`.
+Milo advertises the history limits from `OpcUaServerConfigLimits`, and its default dispatch checks the operation limits. The provider enforces the continuation-point limit. To change a value, override its method in the limits passed to `OpcUaServerConfigBuilder.setLimits(...)`.
 
 | Limit | Default | Who enforces it |
 | --- | --- | --- |
 | `getMaxHistoryContinuationPoints()`, advertised as `ServerCapabilities.MaxHistoryContinuationPoints` | 250 per Session | The provider, as a consistent per-Session limit, plus any global bound it needs for memory. |
-| `MaxNodesPerHistoryReadData`, `MaxNodesPerHistoryReadEvents` | 250 operations each | Advertised only. The default dispatch does not check them. |
-| `MaxNodesPerHistoryUpdateData`, `MaxNodesPerHistoryUpdateEvents` | 250 operations each | Advertised only. The default dispatch does not check them. |
-| `MaxNodesPerRead` | 10,000 | The default dispatch checks HistoryRead against it. |
-| `MaxNodesPerWrite` | 10,000 | The default dispatch checks HistoryUpdate against it. |
+| `MaxNodesPerHistoryReadData`, `MaxNodesPerHistoryReadEvents` | 250 operations each | The default dispatch. The Events limit applies to event reads, and the Data limit to every other HistoryRead. |
+| `MaxNodesPerHistoryUpdateData`, `MaxNodesPerHistoryUpdateEvents` | 250 operations each | The default dispatch. The Events limit counts `UpdateEventDetails` and `DeleteEventDetails` entries, and the Data limit counts the rest. |
 
-A provider relying on the advertised history limits must enforce them at the service boundary to return `Bad_TooManyOperations` for the request. Alternatively, configure the advertised history limits and the matching Read and Write limits consistently. See [OperationLimitsType](https://reference.opcfoundation.org/specs/OPC-10000-5/6.3.11).
+A request over its limit fails with `Bad_TooManyOperations` before it reaches the provider. `MaxNodesPerRead` and `MaxNodesPerWrite` do not apply to history requests. See [OperationLimitsType](https://reference.opcfoundation.org/specs/OPC-10000-5/6.3.11).
 
 <a id="access-checks-errors-and-cleanup"></a>
 
 ## Check access
 
-Milo's default HistoryRead and HistoryUpdate dispatch does not consult the `AccessController`. It enforces no HistoryRead or HistoryWrite access level, UserAccessLevel, role permission, or AccessRestrictions. Each provider must check them at the provider or service boundary, using the request's current Session and intended history operation. Check even when continuation state already exists, and recheck changes that should revoke a running query. History-read and history-write capability bits describe support, and they do not replace a policy. See [Access control](Server-Access-Control) for how Sessions, roles, and effective attributes fit together.
+Milo's default HistoryRead and HistoryUpdate dispatch asks the `AccessController` about each operation, and only allowed operations reach the provider. The default controller checks the node's AccessRestrictions, then the HistoryRead or HistoryWrite bit of a Variable's AccessLevel and UserAccessLevel, or of an Object's or View's EventNotifier. When the Session has roles, it also checks the ReadHistory, InsertHistory, ModifyHistory, or DeleteHistory permission the operation needs. The check runs on every request, including one that continues a query. Your provider still checks access in a service set that bypasses the default dispatch, and in a query that must stop when access is revoked while it runs. History-read and history-write capability bits describe support, and they do not replace a policy. See [Access control](Server-Access-Control) for how Sessions, roles, and effective attributes fit together.
 
 ## When things go wrong
 
@@ -203,7 +201,9 @@ Clients inspect both the service-level failure and each operation result, so mak
 
 | Status | Level | When it applies |
 | --- | --- | --- |
-| `Bad_HistoryOperationUnsupported` | Operation | The default address-space hooks return it for every operation, which is what clients see from a server without a provider. |
+| `Bad_HistoryOperationUnsupported` | Operation | The default address-space hooks return it for every operation, which is what clients see from a server without a provider. The default controller also returns it for a read of a node without the HistoryRead bit. |
+| `Bad_NotWritable` | Operation | The node of a HistoryUpdate lacks the HistoryWrite bit. |
+| `Bad_UserAccessDenied` | Operation | The Session's UserAccessLevel or role permissions do not allow the history operation. |
 | `Bad_TimestampsToReturnInvalid` | Service | A data read requests `Neither`, or the request has no timestamp setting. Only the service boundary can return it. |
 | `Bad_TimestampNotSupported` | Operation or request | Storage cannot supply a requested timestamp. |
 | `Bad_ContinuationPointInvalid` | Operation | The token is unknown, reclaimed, mismatched, or already released. |

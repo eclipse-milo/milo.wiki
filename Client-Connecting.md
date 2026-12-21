@@ -64,7 +64,7 @@ A server usually advertises several endpoints, and the first one is not necessar
 
 The shortcut `OpcUaClient.create(url)` selects a None endpoint supporting anonymous authentication. `DiscoveryClient.getEndpoints(url)` returns a future containing the advertised endpoints, without creating a client.
 
-On any discovery or selection failure, `create` retries once with `/discovery` appended unless the URL already has that suffix. The exception you receive describes that second attempt, which can fail with a transport or endpoint-URL status instead and hide the original cause, as [When connecting fails](#when-connecting-fails) shows.
+If the server rejects the discovery request itself, for example because it has no endpoint at that URL, `create` retries once with `/discovery` appended unless the URL already has that suffix. When both attempts fail, you receive the first failure, with the second attached as a suppressed exception. `create` does not retry a timeout, a refused connection, or a selection function that matches nothing.
 
 ## Configure addresses and timeouts
 
@@ -107,9 +107,9 @@ Blocking methods throw `UaException`, and asynchronous methods complete exceptio
 | Status | Usual cause and what to do |
 | --- | --- |
 | `Bad_ConnectionRejected` | Nothing accepts connections at that address, for example because the server is stopped. Start the server or correct the host and port. |
-| `Bad_TcpEndpointUrlInvalid` naming a URL that ends in `/discovery` | The first discovery or selection attempt failed, and the server rejected the `/discovery` retry URL. Look for the original cause, such as a selection function that matched no endpoint. |
+| `Bad_TcpEndpointUrlInvalid` | The server has no endpoint at that URL, and the retry with `/discovery` appended failed too. Correct the path, and check that the intended server is the one listening on that port. |
 | `Bad_ConfigurationError` ("no endpoint selected") | The selection function returned an empty `Optional`. Compare its criteria with the endpoints the server advertises. |
-| An identity status during Session activation | The server rejected the user identity. For wrong credentials, a Milo server reports `Bad_IdentityTokenInvalid` when the password was encrypted under a legacy RSA token policy such as Basic256Sha256, and `Bad_UserAccessDenied` otherwise. Check the credentials and the token policy. |
+| An identity status during Session activation | The server rejected the user identity. For wrong credentials, a Milo server reports `Bad_IdentityTokenInvalid` when the token policy encrypted the password, and `Bad_UserAccessDenied` when it did not. Check the credentials and the token policy. |
 
 [Recovery and limits](Client-Recovery-and-Limits) describes recovery responsibilities after a successful start, and [Troubleshooting](Troubleshooting) covers collecting evidence for other failures.
 

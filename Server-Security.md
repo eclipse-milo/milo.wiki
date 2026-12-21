@@ -92,7 +92,7 @@ certificateFactory.createMissingCertificates(group);
 var certificateManager = new DefaultCertificateManager(group);
 ```
 
-`createMissingCertificates(group)` installs material only for supported types the store is missing, so later starts reuse the stored identity. It never replaces material it cannot read. The read failure propagates instead.
+`createMissingCertificates(group)` installs material only for supported types the store is missing, so later starts reuse the stored identity. It never replaces material it cannot read. A `KeyStoreCertificateStore` logs a WARN for an entry it cannot read, such as one whose password does not match, and still reports the entry as present, so the call leaves it alone.
 
 `new DefaultCertificateManager(group)` registers the group as the DefaultApplicationGroup. Register any additional groups under the NodeIds of their CertificateGroupType **instances**, such as `NodeIds.ServerConfiguration_CertificateGroups_DefaultApplicationGroup`, not the `CertificateGroupType` type-definition NodeId.
 
@@ -163,15 +163,15 @@ Updating a store does not decide how your deployment retires established channel
 
 ## When things go wrong
 
-Before trust is established, the server masks detailed path errors as `Bad_SecurityChecksFailed`, and it masks revoked and revocation-unavailable errors the same way even on a trusted path. The validator debug logs hold the underlying cause. Other failures on a trusted path keep their specific status. A client's validation of the server certificate is separate and may report specific statuses to that client application.
+Before trust is established, the server masks detailed path errors as `Bad_SecurityChecksFailed`, and it masks revocation errors and a certificate that does not fit the security policy the same way even on a trusted path. The validator debug logs hold the underlying cause. Other failures on a trusted path keep their specific status, such as `Bad_CertificateTimeInvalid` for an expired certificate. A client's validation of the server certificate is separate and may report specific statuses to that client application.
 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
 | A secure endpoint is missing from discovery and `getBoundEndpoints()`, and startup logged a warning | Its security provider is unusable, managed identity selection failed, or a fixed certificate is incompatible with an enhanced policy | Match the certificate type to the policy and check the provider. See [Security policies](Security-Policies). |
-| The client's SecureChannel fails with `Bad_SecurityChecksFailed` | The client certificate is not trusted yet, or the server masked a path or revocation error | Inspect the quarantine and the validator debug logs. Trust the certificate only after independent verification, and supply CRLs. |
+| The client's SecureChannel fails with `Bad_SecurityChecksFailed` | The client certificate is not trusted yet, or the server masked a path, revocation, or policy error | Inspect the quarantine and the validator debug logs. Trust the certificate only after independent verification, and supply CRLs. |
 | `Bad_CertificateUriInvalid` on a trusted path | The client's application URI does not match its certificate | Fix the client's certificate or its configured application URI. |
 | Requests other than discovery fail with `Bad_SecurityPolicyRejected` | The client opened an unsecured channel on a path with no None endpoint | Connect through a secured endpoint. |
-| Session activation fails with `Bad_IdentityTokenInvalid` | The validator rejected the username or password. This encrypted Basic256Sha256 path reports that status, and other username-token paths can return `Bad_UserAccessDenied`. | Check the credentials and the validator. |
+| Session activation fails with `Bad_IdentityTokenInvalid` | The validator rejected the username or password. Every encrypted username token reports that status, and an unencrypted one reports `Bad_UserAccessDenied`. | Check the credentials and the validator. |
 
 ## Known limitations
 
@@ -181,7 +181,7 @@ At this baseline, Milo contains the generated `ServerConfigurationType` and cert
 
 Your application owns the groups, certificate stores, trust-list managers, and quarantines it creates, along with their file watchers. For the thermostat, close the `KeyStoreCertificateStore` and the `FileBasedTrustListManager` after the server shuts down. Replacing or removing a group does not close its resources. Stop server activity and concurrent lookups before closing owned components, and close only resources your application created.
 
-Coordinate writes from multiple store instances or processes, because a keystore's atomic file replacement does not provide a cross-process lock. Persisted trust-list writes can fail, and later directory reloads reconcile actual files. Monitor failures and verify the installed state.
+Coordinate writes from multiple store instances or processes, because a keystore's atomic file replacement does not provide a cross-process lock. A trust-list update whose file write or delete fails throws `UncheckedIOException` after re-reading the affected directories, so the in-memory list matches the files. Handle that failure and verify the installed state.
 
 ## Examples and reference
 

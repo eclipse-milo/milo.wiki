@@ -145,7 +145,7 @@ The order of the two scopes matters. The helper awaits the client disconnect bef
 
 A timeout reports failed cleanup but does not cancel arbitrary in-flight transport work. If disconnect times out, the writer can close while the channel is still open and silently drop later renewal keys, so treat that capture as possibly incomplete. In this simple helper, a cleanup exception can also replace the original exception.
 
-`OpcUaClient.create` can throw `UaException` during discovery or endpoint selection. It retries discovery at a URL ending in `/discovery`, so the retry's error can hide the original failure. If selection still finds no matching endpoint, the result is `Bad_ConfigurationError`. Connection failures and timeouts propagate from the waits. The writer opens first, so a discovery failure such as `Bad_ConnectionRejected` leaves an empty key file.
+`OpcUaClient.create` can throw `UaException` during discovery or endpoint selection. If the server rejects the discovery request, it retries once at a URL ending in `/discovery`, and when both attempts fail it throws the first failure with the second suppressed. If selection finds no matching endpoint, the result is `Bad_ConfigurationError`. Connection failures and timeouts propagate from the waits. The writer opens first, so a discovery failure such as `Bad_ConnectionRejected` leaves an empty key file.
 
 ### What the writer records
 

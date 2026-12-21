@@ -121,7 +121,8 @@ The example uses blocking calls to keep the sequence readable. In an application
 | Result | Cause and action |
 | --- | --- |
 | `Bad_ConnectionRejected` | The server is stopped or the address refuses the connection. Start FirstServer and check its bind log. |
-| `Bad_TcpEndpointUrlInvalid` naming `/wiki/discovery` | The selector requires the advertised `127.0.0.1` URL exactly, so `localhost` does not match. `create()` retries discovery at a URL ending in `/discovery`, and that error can hide the original selection error. The server logs an ERROR for the rejected Hello. Use the URL printed by FirstServer. A different OPC UA server on the port, such as ExampleServer, can report the same status. If you tried to start FirstServer, check its output for `Failed to bind endpoint`, which means FirstServer did not start. |
+| `Bad_ConfigurationError` ("no endpoint selected") | The selector requires the advertised `127.0.0.1` URL exactly, so `localhost` does not match. Use the URL printed by FirstServer. |
+| `Bad_TcpEndpointUrlInvalid` | The server on the port has no endpoint at `/wiki`, so it is probably a different OPC UA server, such as ExampleServer. That server logs an ERROR for the rejected Hello. If you tried to start FirstServer, check its output for `Failed to bind endpoint`, which means FirstServer did not start. |
 | `IllegalStateException: Server does not expose the tutorial namespace` | The endpoint serves a different model. Resolve the intended namespace URI rather than substituting index 0. |
 | `IllegalStateException: Read failed` with a non-Good status | The sample is unusable. An unknown NodeId returns `Bad_NodeIdUnknown`. An unavailable source can return `Bad_OutOfService`. |
 | `IllegalStateException: Expected a Double` | The value has a different Java type from the tutorial's OPC UA Double. Inspect the target model. |

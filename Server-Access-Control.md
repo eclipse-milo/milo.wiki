@@ -1,6 +1,6 @@
 <a id="server-access-control"></a>
 
-> Milo **1.2.0**, Java 17. API baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0). [Role permissions](#role-permissions) describes behavior added after 1.2.0-RC4; see the [1.2.0 release notes](Release-Notes-1.2.0#role-permissions).
+> Milo **1.2.0**, Java 17. API baseline [v1.2.0](https://github.com/eclipse-milo/milo/tree/v1.2.0).
 
 After [Server security](Server-Security), every Session on the thermostat carries an authenticated user, but any of those users can still change Setpoint and call AdjustSetpoint. This page shows how to decide what each Session may do, for example letting only operators make those changes, and how to keep sampled read permissions current when your policy changes.
 
@@ -18,11 +18,11 @@ The default controller uses these attributes.
 | `AccessLevel`, then `UserAccessLevel` | CurrentRead and CurrentWrite for Value reads and writes. |
 | `UserWriteMask` | Non-Value attribute writes. |
 | `UserExecutable` | Method execution. |
-| `UserRolePermissions` | Role permissions for Browse, Read and Write of a Variable's Value, reads of other attributes, other attribute writes, Call, AddReferences, DeleteReferences, DeleteNodes, and the `RolePermissions` and `Historizing` attributes. Call requires the Call permission on the Object and on the Method, on each that has role permissions. |
+| `UserRolePermissions` | Role permissions for Browse, Read and Write of a Variable's Value, reads of other attributes, other attribute writes, Call, HistoryRead, HistoryUpdate, AddNodes, AddReferences, DeleteReferences, DeleteNodes, and the `RolePermissions` and `Historizing` attributes. Call requires the Call permission on the Object and on the Method, on each that has role permissions. AddNodes requires the AddReference permission on the parent. |
 
 ### Role permissions
 
-Setting `RolePermissions` on a `UaNode` is an access policy on its own. Every `UaNode` starts with `RolePermissionsSupport.derivedUserRolePermissionsFilter()` at the front of its filter chain, which answers a Session's `UserRolePermissions` with the node's entries for that Session's roles. When the Session has roles, the default controller checks each operation against them ([Part 3 §8.55](https://reference.opcfoundation.org/specs/OPC-10000-3/8.55)): Read and Write for a Variable's Value, Browse for reads of every other attribute except `RolePermissions` and `UserRolePermissions`, NodeId and NodeClass included, ReadRolePermissions for reads of `RolePermissions`, WriteAttribute for writes of attributes other than Value, `Historizing`, and `RolePermissions`, WriteHistorizing and WriteRolePermissions for those two, and Browse, Call, and the node management permissions. An event MonitoredItem names its notifier's EventNotifier attribute, so it fails at creation with `Bad_UserAccessDenied` when the Session can't browse the notifier. After that, each Event reaches the item only if the Session's roles have ReceiveEvents on both the node the Event's EventType field names and the node its SourceNode field names; the notifier plays no part, and an Event the Session may not receive is not delivered. Condition Events replayed by ConditionRefresh are checked like live Events, while the refresh markers and EventQueueOverflow Events are delivered without a check. The Read and Write checks follow the `AccessLevel` and `UserAccessLevel` checks, so `Bad_NotReadable` and `Bad_NotWritable` still come first. A node with neither `RolePermissions` nor `UserRolePermissions` is decided from its access attributes alone, because missing metadata is not deny-by-default.
+Setting `RolePermissions` on a `UaNode` is an access policy on its own. Every `UaNode` starts with `RolePermissionsSupport.derivedUserRolePermissionsFilter()` at the front of its filter chain, which answers a Session's `UserRolePermissions` with the node's entries for that Session's roles. When the Session has roles, the default controller checks each operation against them ([Part 3 §8.55](https://reference.opcfoundation.org/specs/OPC-10000-3/8.55)): Read and Write for a Variable's Value, Browse for reads of every other attribute except `RolePermissions` and `UserRolePermissions`, NodeId and NodeClass included, ReadRolePermissions for reads of `RolePermissions`, WriteAttribute for writes of attributes other than Value, `Historizing`, and `RolePermissions`, WriteHistorizing and WriteRolePermissions for those two, and Browse, Call, the history permissions, and the node management permissions. An event MonitoredItem names its notifier's EventNotifier attribute, so it fails at creation with `Bad_UserAccessDenied` when the Session can't browse the notifier. After that, each Event reaches the item only if the Session's roles have ReceiveEvents on both the node the Event's EventType field names and the node its SourceNode field names; the notifier plays no part, and an Event the Session may not receive is not delivered. Condition Events replayed by ConditionRefresh are checked like live Events, while the refresh markers and EventQueueOverflow Events are delivered without a check. The Read and Write checks follow the `AccessLevel` and `UserAccessLevel` checks, so `Bad_NotReadable` and `Bad_NotWritable` still come first. A node with neither `RolePermissions` nor `UserRolePermissions` is decided from its access attributes alone, because missing metadata is not deny-by-default.
 
 The user attributes report the same decisions. Permissions only remove bits from what the node, or a filter further down its chain, answers. They never add any.
 
@@ -116,7 +116,7 @@ When a user who is not an operator connects, reading Setpoint and Temperature st
 
 ## Default and custom decisions
 
-`server.getAccessControlManager()` owns the controller, the read cache, and invalidation listeners. The service layer asks the controller before address-space dispatch for Read, Write, Browse, Call, CreateMonitoredItems, DeleteNodes, AddReferences, and DeleteReferences. TransferSubscriptions rechecks read access for transferred data items. Direct address-space calls are below this service authorization boundary, so code that calls the address space directly needs its own checks. The services the controller does not cover are listed under [Known limitations](#known-limitations).
+`server.getAccessControlManager()` owns the controller, the read cache, and invalidation listeners. The service layer asks the controller before address-space dispatch for Read, HistoryRead, Write, HistoryUpdate, Browse, TranslateBrowsePathsToNodeIds, Call, CreateMonitoredItems, AddNodes, DeleteNodes, AddReferences, and DeleteReferences. TransferSubscriptions rechecks read access for transferred data items. Direct address-space calls are below this service authorization boundary, so code that calls the address space directly needs its own checks. The gaps in these checks are listed under [Known limitations](#known-limitations).
 
 Install a custom controller through `setAccessControllerFactory(...)` when the attribute model cannot express your policy. It can wrap `DefaultAccessController`. Preserve the baseline denials and `AccessResult.NODE_UNKNOWN`, because unknown means no decision, not a fresh grant.
 
@@ -152,9 +152,9 @@ This static change applies to everyone. A per-Session filter should instead inva
 
 Event items always cache their ReceiveEvents decisions, keyed by Session, EventType, and SourceNode, whatever the sampling policy. `invalidateReadAccess` drops them too, for Events whose EventType or SourceNode the scope covers.
 
-The SDK invalidates relevant cached state on Session identity or endpoint changes, subscription transfers, Session closure, and Writes that change a node's `RolePermissions`. Your application invalidates its own changes to roles, `RolePermissions` set in code, ACLs, device locks, effective attributes, and custom policy inputs.
+The SDK invalidates relevant cached state on Session identity or endpoint changes, subscription transfers, Session closure, and client Writes to a node's `RolePermissions`, `AccessLevel`, `AccessLevelEx`, or `AccessRestrictions`. Your application invalidates its own changes to roles, `RolePermissions` set in code, ACLs, device locks, effective attributes, and custom policy inputs.
 
-Invalidation only drops decisions and notifies listeners. It does not wake samplers, cancel in-flight device reads, immediately update all items, or purge queued notifications, so Good values queued before an ordinary revocation can still be delivered. SDK Session identity or endpoint changes and transfers do discard affected queued values before rechecking. Republish messages already sent remain.
+Invalidation only drops decisions and notifies listeners. It does not wake samplers, cancel in-flight device reads, immediately update all items, or purge queued notifications, so Good values queued before an ordinary revocation can still be delivered. When a Session changes users, the server does discard the previous user's queued values and Events, and the messages it kept for Republish. When the same user reconnects or transfers a subscription, the server checks access again and keeps what still passes. It drops a whole Republish message if the client may no longer receive any part of it.
 
 Exceptions, missing answers, and unknown nodes can preserve a previous decision, so a retained grant does not guarantee fail-closed revocation. For immediate revocation, coordinate application policy changes, refresh, and delivery. External samplers also need a refresher even while their source is quiet. See [Sampling](Server-Sampling).
 
@@ -175,11 +175,10 @@ If a node disappears from Browse for some Sessions, check whether its `RolePermi
 
 ## Known limitations
 
-At this baseline, the default controller does not cover every service.
+These gaps apply at this baseline:
 
-- HistoryRead, HistoryUpdate, AddNodes, and TranslateBrowsePathsToNodeIds have no controller check. Enforce policy for those operations in your address space. For history, see [Historical access](Server-Historical-Access#access-checks-errors-and-cleanup).
-- Path translation can resolve a NodeId that Browse hides.
-- BrowseNext returns the remainder that Browse already filtered and does not recheck access, so permissions revoked between pages do not filter those references.
+- AddNodes checks the parent node only. It does not check the AddNode permission of the new node's namespace.
+- BrowseNext returns the remainder that Browse already filtered and does not recheck access, so permissions revoked between pages do not filter those references. A change of the Session's identity or endpoint releases its Browse continuation points.
 ## Examples and reference
 
 - [Sample source: ServerSnippets](https://github.com/eclipse-milo/milo/blob/v1.2.0/milo-examples/wiki-examples/src/main/java/org/eclipse/milo/examples/wiki/snippets/ServerSnippets.java)

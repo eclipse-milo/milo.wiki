@@ -104,7 +104,9 @@ The client validator quarantines chains that fail trusted-path building, but it 
 | --- | --- | --- |
 | An issuing CA is in neither the server's chain nor the trust or issuer list | `Bad_CertificateChainIncomplete`, naming the CA | Yes |
 | The chain is complete and validly signed, but no certificate in it is trusted | `Bad_CertificateUntrusted` | Yes |
+| The path is trusted, but the server's certificate has expired or is not yet valid | `Bad_CertificateTimeInvalid` | Yes |
 | Any other failure to build a trusted path, such as an invalid signature or an expired CA | `Bad_SecurityChecksFailed` | Yes |
+| The key type or curve of a trusted certificate does not fit the security policy | `Bad_CertificatePolicyCheckFailed` | No |
 | URI mismatch with `APPLICATION_URI` enabled | `Bad_CertificateUriInvalid` | No |
 | Hostname mismatch with `HOSTNAME` enabled | `Bad_CertificateHostNameInvalid` | No |
 

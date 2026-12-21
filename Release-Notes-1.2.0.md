@@ -1,12 +1,10 @@
 <a id="milo-120-feature-and-migration-guide"></a>
 
-This guide covers upgrading from Milo 1.1.x to **1.2.0-RC1** on Java 17. It has two
+This guide covers upgrading from Milo 1.1.x to **1.2.0** on Java 17. It has two
 parts: the significant new features in 1.2.0, and the changes that may require code changes in
 your application. Changes already released in 1.1.x, through 1.1.8, are not repeated here.
 
-The guide describes the `v1.2.0-RC1` tag at
-[`69cb250878048b8b39ce7cde036f06c5617f31b2`](https://github.com/eclipse-milo/milo/commit/69cb250878048b8b39ce7cde036f06c5617f31b2)
-(2026-10-12). RC1 is a release candidate. The final 1.2.0 release may still change.
+The guide describes the [`v1.2.0`](https://github.com/eclipse-milo/milo/tree/v1.2.0) tag (2026-12-12).
 
 Recompile applications and extensions against one consistent Milo version. 1.2.0 includes
 source and binary compatibility breaks.
@@ -342,7 +340,7 @@ var config =
         .build();
 ```
 
-After (Milo 1.2.0-RC1):
+After (Milo 1.2.0):
 
 <!-- snippet: snippets/MigrationSnippets.java#client-identity -->
 ```java
@@ -398,7 +396,7 @@ var group = DefaultApplicationGroup.createAndInitialize(trust, store, factory, v
 var manager = new DefaultCertificateManager(quarantine, group);
 ```
 
-After (Milo 1.2.0-RC1):
+After (Milo 1.2.0):
 
 <!-- snippet: snippets/MigrationSnippets.java#certificate-group -->
 ```java
@@ -465,9 +463,9 @@ The built-in managers implement that method directly, so those getter overrides 
 validation. Move additions or filtering of certificates and CRLs to a `getSnapshot()` override
 built from `super.getSnapshot()`, and keep the individual getters consistent with it.
 
-File-based atomic publication is not an on-disk transaction. A failed file write or deletion is
-logged, but the published snapshot still reflects the requested state. A later directory reload
-reconciles it with disk. Monitor persistence failures before relying on changes across restart.
+File-based atomic publication is not an on-disk transaction. When a file write or deletion fails,
+the manager re-reads the affected directories, publishes what they hold, and throws
+`UncheckedIOException`. 1.1.x logged the failure instead. Handle it where you update trust lists.
 
 `TrustListSnapshot` removes duplicate entries from each of its four lists, preserving
 the first occurrence order. Do not use duplicate entries as application metadata.
@@ -488,7 +486,10 @@ anchors certificates signed with its key. Those certificates now fail validation
 
 A trusted self-signed application certificate still validates as its own certificate. If you sign
 certificates with an application certificate, for example in test fixtures, issue them from a CA
-certificate with cA set instead and put that certificate in the trust or issuer list.
+certificate with cA set instead and put that certificate in the trust or issuer list. A self-signed
+CA certificate with a URI in its Subject Alternative Name also needs a KeyUsage that includes
+`keyCertSign` and excludes `digitalSignature`. To approve a known root CA that does not fit, pass
+it in the set that the default validators take as a fourth constructor argument.
 
 ### Certificate revocation checking
 
@@ -578,8 +579,9 @@ also distinguish secured endpoints, but it is not part of the key for None endpo
 sharing a selection key must also advertise identical certificates, including None endpoints.
 
 Session reactivation decodes user tokens against the replacement channel's selected endpoint
-policies. Custom identity validators should use the Session's current endpoint rather than cache
-the endpoint from its first activation.
+policies. Custom identity validators should use the endpoint of the `IdentityTokenChannel` they
+receive rather than cache the endpoint from the first activation. See
+[Custom identity validators](#custom-identity-validators).
 
 As in 1.1.x, an unsecured channel without a configured None endpoint can only be used for
 discovery. Configure a None endpoint if you intend to allow unsecured sessions. The server may
@@ -608,12 +610,11 @@ The default chooser still selects the first policy offered to it, but 1.2 filter
 usable policies first. An explicit-None policy can still win over an encrypted one without a
 warning.
 
-As in 1.1.x, on a None endpoint only `UsernameProvider`'s own validator checks the certificate
-used to encrypt the password. Pass a validating `CertificateValidator`, such as
-`DefaultClientCertificateValidator`. The provider still defaults to an insecure validator.
-Setting only the client configuration validator does not cover this token-encryption certificate
-on a None endpoint. In 1.2, enhanced username secrets require a secured channel, and an enhanced
-certificate-token policy cannot be used over a legacy secured channel.
+On a None endpoint, `UsernameProvider` validates the certificate used to encrypt the password with
+its own validator if you passed one, and otherwise with the client configuration's validator. In
+1.1.x it defaulted to an insecure validator. Configure a validating `CertificateValidator`, such as
+`DefaultClientCertificateValidator`. In 1.2, enhanced username secrets require a secured channel,
+and an enhanced certificate-token policy cannot be used over a legacy secured channel.
 
 `UsernameProvider` filters usable policies before calling its custom chooser, but falls back to
 the full list if none is usable. The chooser may run more than once per activation and must be
@@ -791,7 +792,7 @@ space.getNodeManager().addNode(node);
 node.addReference(new Reference(instanceId, NodeIds.Organizes, parentId.expanded(), false));
 ```
 
-After (Milo 1.2.0-RC1; import
+After (Milo 1.2.0; import
 `org.eclipse.milo.opcua.sdk.server.nodes.instantiation.InstantiationRequest`):
 
 <!-- snippet: snippets/MigrationSnippets.java#node-factory -->
@@ -968,8 +969,9 @@ other value is logged at WARN and the default is kept. `Stack.ConnectionLimits.H
 is deprecated because nothing reads it. Set the Hello deadline with
 `OpcTcpServerTransportConfigBuilder.setHelloDeadline(...)`.
 
-`ExecutionQueue` now runs queued work inline when its executor rejects dispatch. Callers using
-custom executors must allow for task work on the submitting thread during rejection.
+`ExecutionQueue` now hands queued work to Milo's own fallback threads when its executor rejects
+dispatch. Callers using custom executors must allow for task work on those threads, named
+`milo-rejected-execution-fallback-N`, during rejection.
 
 Channel failure now fails requests written to that channel. Requests waiting for a replacement
 channel survive only when they have a positive timeout hint, and that deadline includes the wait
@@ -1074,7 +1076,7 @@ are not checked for duplicates. For those, the last occurrence wins.
 
 The context's `EncodingLimits` bound JSON input. MaxMessageSize counts UTF-16 code units,
 including whitespace, and defaults to 2 MiB even when configured as zero or less.
-MaxRecursionDepth defaults to 128 and bounds buffered containers and nested ExtensionObjects.
+MaxRecursionDepth defaults to 128 and counts nested structures, Variants, and DiagnosticInfos.
 Violations report `Bad_EncodingLimitsExceeded`.
 
 Structures now count against MaxRecursionDepth (128 by default) in Binary, XML, and JSON. Each
@@ -1279,15 +1281,15 @@ device is quiet.
 
 `MonitoredDataItem.setValue` now drops values while Disabled. Milo 1.1.x enqueued them. A new
 denial after a Session change clears values queued for the old Session through
-`setReadAccessResultAfterSessionChange(...)`. Ordinary application invalidation does not purge
-already queued values.
+`setReadAccessResultAfterSessionChange(...)`. A change of user discards every queued value, even one
+the new user may read. Ordinary application invalidation does not purge already queued values.
 
 The `OpcUaServerConfigImpl` canonical constructor adds `accessControllerFactory`. Compatibility
 overloads remain.
 
 ### Role permissions
 
-A `UaNode`'s RolePermissions now take effect on their own, starting after 1.2.0-RC4. In 1.1.x the
+A `UaNode`'s RolePermissions now take effect on their own. In 1.1.x the
 default `AccessController` checked only an explicit `UserRolePermissions` value, so
 RolePermissions without one did nothing. Every `UaNode` now starts with
 `RolePermissionsSupport.derivedUserRolePermissionsFilter()` at the front of its filter chain, so

@@ -8,7 +8,7 @@ This page sets up the Maven project that the two tutorials share and shows how t
 
 Use Java 17 or later and Maven 3.6.3 or later. Your application can embed the client SDK, the server SDK, or both. This guide's examples were built and run with Temurin 17.0.19+10 and Maven 3.9.16.
 
-Version 1.2.0-RC1 is a release candidate, and 1.2.0 itself has not been released. The latest final release is [1.1.8](https://github.com/eclipse-milo/milo/tree/v1.1.8), so for 1.1 APIs, use that release's source and examples. This guide's examples use 1.2 APIs, except the blocks labeled "Before" in the [migration guide](Release-Notes-1.2.0), which use 1.1 APIs.
+This guide covers version 1.2.0. For 1.1 APIs, use the source and examples of the [1.1.8](https://github.com/eclipse-milo/milo/tree/v1.1.8) release. This guide's examples use 1.2 APIs, except the blocks labeled "Before" in the [migration guide](Release-Notes-1.2.0), which use 1.1 APIs.
 
 <a id="dependencies"></a>
 
@@ -33,7 +33,7 @@ Create an empty Maven application directory and save this complete configuration
       <dependency>
         <groupId>org.eclipse.milo</groupId>
         <artifactId>milo-bom</artifactId>
-        <version>1.2.0-RC1</version>
+        <version>1.2.0</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -74,9 +74,9 @@ The SLF4J Simple dependency supplies console logging for the tutorials. In an ex
 
 ## Where the artifacts come from
 
-1.2.0-RC1 is published to Maven Central, so the POM needs no extra repository. Unlike a snapshot, a release candidate version is fixed and is not republished. It was built from the `v1.2.0-RC1` tag, the source baseline above. The source README at that tag still lists older release coordinates. This tutorial's POM supersedes them.
+1.2.0 is published to Maven Central, so the POM needs no extra repository. Unlike a snapshot, a release version is fixed and is not republished. It was built from the `v1.2.0` tag, the source baseline above. The source README at that tag still lists older release coordinates. This tutorial's POM supersedes them.
 
-To develop against a later source commit, follow the [source build instructions](Contributing) and use the version that build produces, such as `1.2.0-SNAPSHOT`. Maven can select a newer remote snapshot after you install a local build, or a newer local installation when you intended to use a published one. Take these steps to use your source build consistently.
+To develop against a later source commit, follow the [source build instructions](Contributing) and use the version that build produces, such as `1.2.1-SNAPSHOT`. Maven can select a newer remote snapshot after you install a local build, or a newer local installation when you intended to use a published one. Take these steps to use your source build consistently.
 
 - Install it in a dedicated local repository.
 - Check that no repository, settings profile, or mirror supplies the same snapshot version.
@@ -100,7 +100,7 @@ The shell launch commands use the POSIX classpath separator `:`. On Windows, use
 
 | Symptom | What to check |
 | --- | --- |
-| Maven cannot resolve the Milo artifacts | Check that Maven Central, or your mirror of it, is reachable, and that the version is `1.2.0-RC1`. |
+| Maven cannot resolve the Milo artifacts | Check that Maven Central, or your mirror of it, is reachable, and that the version is `1.2.0`. |
 | Java reports an unsupported class version | Check the runtime that the launching shell selects, not only the compiler. |
 | The client reports `Bad_ConnectionRejected` | Start FirstServer, or check whether it failed to bind. See [Troubleshooting](Troubleshooting). |
 

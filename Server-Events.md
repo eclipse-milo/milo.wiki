@@ -146,7 +146,7 @@ Notifier routing limits the candidate recipients, and the client's filter then c
 
 ## What your application owns
 
-Do not treat client where clauses as authorization. If an event contains data that some Sessions must not see, design the event access policy and the exposure of sources and fields explicitly. The data-value `UserAccessLevel` sampling cache is not a per-event permission system.
+Do not treat client where clauses as authorization. The ReceiveEvents permission on an event's EventType and SourceNode can withhold whole events from a role, as [Role permissions](Server-Access-Control#role-permissions) describes, but it does not hide single fields. If an event contains data that some Sessions must not see, design the event access policy and the exposure of sources and fields explicitly. The data-value `UserAccessLevel` sampling cache is not a per-event permission system.
 
 Repeatedly firing BaseEventType nodes does not implement retained state, acknowledgement, shelving, or refresh. Use [Alarms and Conditions](Server-Alarms-and-Conditions) for those. Event history and durable persistence are also separate application work.
 

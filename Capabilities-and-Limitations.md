@@ -28,7 +28,7 @@ These gaps apply at this baseline. Account for them when you evaluate profiles a
 | Area | Limitation | Workaround or guide |
 | --- | --- | --- |
 | Historical access | The namespace HistoryRead hook alone does not receive continuation-point release requests | Handle explicit releases at the service boundary. See [Server historical access](Server-Historical-Access#handle-explicit-releases). |
-| Historical access | Default dispatch checks Read and Write operation limits instead of advertised history limits, and does not reject `TimestampsToReturn.Neither` | Enforce these checks at the service boundary. See the [limits](Server-Historical-Access#enforce-history-checks-at-the-service-boundary) and [timestamps](Server-Historical-Access#timestamps) guidance in Server historical access. |
+| Historical access | Default dispatch does not reject `TimestampsToReturn.Neither` | Enforce this check at the service boundary. See the [timestamps](Server-Historical-Access#timestamps) guidance in Server historical access. |
 | Conditions | Only the Condition trunk branch is implemented | See [Alarms and Conditions](Server-Alarms-and-Conditions) |
 | Node instantiation | The new instantiation package is experimental | See [Types and instantiation](Server-Types-and-Instantiation) |
 | Discovery registration | There is no RegisterServer2 helper. The `registerServer` helper has no certificate identity and cannot open the authenticated SecureChannel a conformant LDS requires for registration, so it is not a complete LDS registration workflow. | See [Discovery](Server-Discovery) |

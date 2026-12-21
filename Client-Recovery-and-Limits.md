@@ -75,7 +75,7 @@ static void recreate(OpcUaSubscription subscription) {
 
 `synchronizeMonitoredItems()` creates the retained items on the server again. If you use triggering, rebuild the links afterward, because they depend on server-assigned IDs that change with the new Subscription. The example only logs a failed attempt, where a production client would schedule another.
 
-`onNotificationDataLost` means Republish could not recover all missing data. The values you hold may be stale, so decide whether to reconcile from current values, backfill from history, or mark an explicit gap.
+`onNotificationDataLost` means some notifications never reached your listeners. Republish could not recover them, they were still waiting for delivery when the Subscription was reset, or the client could not decode them. The values you hold may be stale, so decide whether to reconcile from current values, backfill from history, or mark an explicit gap.
 
 ### Decide what to retry
 
@@ -174,7 +174,7 @@ Node counts are only one limit. Large arrays, structures, diagnostics, and event
 | --- | --- | --- |
 | `onSessionInactive` | The Session left the active state, during recovery or a disconnect | Pause work that needs a Session |
 | `onTransferFailed`, or `onStatusChanged` with `Bad_Timeout` | The Subscription did not move to the new Session or timed out on the server, and Milo reset it | Recreate it, synchronize its items, and rebuild triggering links |
-| `onNotificationDataLost` | Republish could not recover all missing data | Reconcile from current values, backfill history, or mark a gap |
+| `onNotificationDataLost` | Some notifications were lost, because Republish could not recover them, the Subscription was reset first, or the client could not decode them | Reconcile from current values, backfill history, or mark a gap |
 | No response to a write or method call | The operation may or may not have run | Decide per operation whether a retry is safe |
 | `Bad_TooManyOperations` | The request exceeds a server operation limit | Partition the request or lower the batch size |
 | Encoding-size error | The message exceeds a size limit | Shrink the request and bound bytes, not only node counts |
@@ -183,7 +183,7 @@ Record partial failures and dropped data as you handle them. Reconnection does n
 
 ## Stop deliberately
 
-Recovery keeps running until you stop it. A failed initial `connect()` or `connectAsync()` still starts background recovery, so call `disconnect()` or `disconnectAsync()` even then.
+Recovery keeps running until you stop it, unless you configured a `SessionRetryPolicy` and it declines a retry. A failed initial `connect()` or `connectAsync()` still starts background recovery, so call `disconnect()` or `disconnectAsync()` even then.
 
 At shutdown, stop the things that can restart work before you release what they use:
 

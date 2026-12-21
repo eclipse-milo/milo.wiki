@@ -172,7 +172,7 @@ Check these rules when input comes from outside your process, or when you encode
 
 ### JSON decoding limits
 
-JSON decoding limits input to MaxMessageSize UTF-16 code units, including whitespace. A value of zero or less still applies the default limit of 2,097,152 code units. MaxRecursionDepth bounds buffered containers and nested ExtensionObject decoding, but it does not count the streamed outer DataValue or Variant wrapper. Exceeding either bound raises `Bad_EncodingLimitsExceeded`. These limits are separate from OPC TCP framing and service operation limits, which [Configuration](Configuration#encoding-and-operation-limits) covers.
+JSON decoding limits input to MaxMessageSize UTF-16 code units, including whitespace. A value of zero or less still applies the default limit of 2,097,152 code units. MaxRecursionDepth counts nested structures, Variants, and DiagnosticInfos, as it does in Binary, and JSON objects and arrays can nest to at most four times that depth. Exceeding any of these bounds raises `Bad_EncodingLimitsExceeded`. These limits are separate from OPC TCP framing and service operation limits, which [Configuration](Configuration#encoding-and-operation-limits) covers.
 
 ### Malformed and duplicate input
 
@@ -217,7 +217,7 @@ Namespace problems in JSON often succeed without an error and change identity in
 
 In the silent cases, the result does not identify the intended node or browse name. Validate the namespace table before encoding.
 
-The encoder writes a nonzero QualifiedName namespace as `nsu=<uri>;<name>`. A numeric prefix such as `1:Name` decodes as namespace 1, even when that text was the name of a namespace-0 QualifiedName. Such a name does not keep its identity through this string grammar.
+The encoder writes a nonzero QualifiedName namespace as `nsu=<uri>;<name>`, and percent-encodes `%`, `;`, and characters not allowed in a URI. A numeric prefix such as `1:Name` decodes as namespace 1, even when that text was the name of a namespace-0 QualifiedName. Such a name does not keep its identity through this string grammar.
 
 ### Handling encoding failures
 
